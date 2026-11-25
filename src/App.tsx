@@ -35,6 +35,7 @@ import DepartmentDetailPage from './(admin)/admin/DepartmentDetailPage';
 import { AccountsList } from './(admin)/admin/accounts/AccountsList';
 import { AccountDetail } from './(admin)/admin/accounts/AccountDetail';
 import { PeopleList } from './(admin)/admin/profiles/PeopleList';
+import { PossibleDuplicates } from './(admin)/admin/profiles/PossibleDuplicates';
 import { PersonDetail } from './(admin)/admin/profiles/PersonDetail';
 import { CompaniesList } from './(admin)/admin/profiles/CompaniesList';
 import { CompanyDetail } from './(admin)/admin/profiles/CompanyDetail';
@@ -102,6 +103,7 @@ function App() {
           <Route path="accounts" element={<AccountsList />} />
           <Route path="accounts/:id" element={<AccountDetail />} />
           <Route path="people" element={<PeopleList />} />
+          <Route path="duplicates" element={<PossibleDuplicates />} />
           <Route path="people/:id" element={<PersonDetail />} />
           <Route path="companies" element={<CompaniesList />} />
           <Route path="companies/:id" element={<CompanyDetail />} />

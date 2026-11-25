@@ -165,6 +165,8 @@ export const API: Record<string, string> = {
   PROFILES_COMPANY_DOCUMENTS: "profiles/companies/:id/documents",
   PROFILES_COMPANY_DOCUMENT: "profiles/companies/:id/documents/:doc_id",
   PROFILES_MERGES: "profiles/merges",
+  PROFILES_DUPLICATES: "profiles/duplicates",
+  PROFILES_DUPLICATE_RESOLVE: "profiles/duplicates/:id/resolve",
   PROFILES_MERGE_UNDO: "profiles/merges/:id/undo",
 
   // CaptureIQ: getting leads into 360IQ

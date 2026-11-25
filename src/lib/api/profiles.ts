@@ -259,3 +259,23 @@ export async function withDuplicateConfirm<T>(save: (confirmDuplicate: boolean) 
     throw e;
   }
 }
+
+export interface PossibleDuplicate {
+  id: string;
+  entity_type: "PERSON" | "COMPANY";
+  record_id: string;
+  record_name: string;
+  other_id: string;
+  other_name: string;
+  reason: string;
+  created_at: string;
+}
+
+export async function listPossibleDuplicates(): Promise<PossibleDuplicate[]> {
+  const r = (await fetchData("PROFILES_DUPLICATES", "GET")) as PossibleDuplicate[] | undefined;
+  return Array.isArray(r) ? r : [];
+}
+
+export async function resolvePossibleDuplicate(id: string, action: "merge" | "dismiss", survivorId?: string): Promise<void> {
+  await fetchData("PROFILES_DUPLICATE_RESOLVE", "POST", { id }, { action, survivor_id: survivorId });
+}

@@ -62,6 +62,11 @@ export function PeopleList() {
             <h1 className="font-display text-display-xs font-bold text-text-primary">People</h1>
             <p className="text-sm text-text-secondary">Everyone you know across your companies, with where each detail came from.</p>
           </div>
+          {meta?.permissions.merge && meta?.permissions.view_sensitive && (
+            <Button variant="outline" asChild>
+              <Link to="/admin/duplicates">Possible duplicates</Link>
+            </Button>
+          )}
           {meta?.permissions.manage && (
             <Button onClick={() => setAdding(true)}>
               <Plus className="h-4 w-4" /> Add person
