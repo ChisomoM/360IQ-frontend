@@ -556,7 +556,7 @@ export function CaptureReview() {
         )}
 
         {/* duplicates */}
-        {editable && ((view.person_match?.candidates.length ?? 0) > 0 || (view.company_match?.candidates.length ?? 0) > 0) && (
+        {editable && (
           <Panel title="Already in 360IQ?">
             <div className="space-y-3">
               <MatchChoice entity="company" match={view.company_match} choice={company} onChange={choose(setCompany)} attention={attention && needsCompanyChoice} canMerge={Boolean(meta?.permissions.merge)} onMerged={() => void load().then((v) => v && init(v))} />
