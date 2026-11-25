@@ -1,3 +1,4 @@
+import { downloadOnboardingDocument } from "@/lib/api/onboardingFiles";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -518,14 +519,17 @@ export default function OnboardingWizard() {
                           ) : (
                             uploaded && (
                               <div className="flex items-center gap-2">
-                                <a
-                                  href={`/api/v1/onboarding/documents/download?bucket=${uploaded.tenant_id}&object=${encodeURIComponent(uploaded.file_path)}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    downloadOnboardingDocument("company", uploaded.tenant_id, uploaded.file_path).catch((e) =>
+                                      toast.error(e instanceof Error ? e.message : "Could not download the document")
+                                    )
+                                  }
                                   className="text-xs text-[#1e2e70] hover:underline font-semibold"
                                 >
                                   View
-                                </a>
+                                </button>
                               </div>
                             )
                           )}

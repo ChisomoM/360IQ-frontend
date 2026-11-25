@@ -1,3 +1,4 @@
+import { downloadOnboardingDocument } from "@/lib/api/onboardingFiles";
 import React, { useEffect, useState } from "react";
 import {
   Building2,
@@ -404,14 +405,17 @@ export default function ControlHubDashboard() {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <a
-                            href={`/api/v1/controlhub/admin/onboarding/documents/download?bucket=${selectedRequest.tenant_id}&object=${encodeURIComponent(doc.file_path)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadOnboardingDocument("controlhub", selectedRequest.tenant_id, doc.file_path).catch((e) =>
+                                toast.error(e instanceof Error ? e.message : "Could not download the document")
+                              )
+                            }
                             className="text-xs text-blue-600 hover:underline font-semibold"
                           >
                             View Raw
-                          </a>
+                          </button>
                           {doc.verification_status !== "VERIFIED" && (
                             <button
                               onClick={() => handleVerifyDoc(doc.id, "VERIFIED")}

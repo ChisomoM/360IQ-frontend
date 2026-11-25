@@ -352,7 +352,8 @@ export const file = async (
 export const fetchFileBuffer = async (
   key: Endpoints,
   params: Record<string, string> = {},
-  fetchOpts?: FetchOptions
+  fetchOpts?: FetchOptions,
+  query?: Record<string, string>
 ): Promise<{ buffer: ArrayBuffer; contentType: string }> => {
   const h = new Headers();
 
@@ -373,7 +374,8 @@ export const fetchFileBuffer = async (
     }
   }
 
-  const url = `${ROUTING_URL}${pipe(getRoute(key), params)}`;
+  const qs = query && Object.keys(query).length ? `?${new URLSearchParams(query).toString()}` : "";
+  const url = `${ROUTING_URL}${pipe(getRoute(key), params)}${qs}`;
   const res = await fetch(url, { method: "GET", headers: h, credentials: "include" });
 
   if (!res.ok) {
