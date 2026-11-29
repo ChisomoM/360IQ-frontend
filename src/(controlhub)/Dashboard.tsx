@@ -46,6 +46,7 @@ const STATE_TONES: Record<string, Tone> = {
 const DOC_TONES: Record<string, Tone> = {
   VERIFIED: "positive",
   REJECTED: "risk",
+  SUPERSEDED: "neutral",
 };
 
 const sentenceCase = (value: string) => {
@@ -428,7 +429,7 @@ export default function ControlHubDashboard() {
                           <div className="flex flex-wrap items-center gap-2 min-w-0">
                             <FileText size={16} className="text-text-muted" />
                             <span className="font-semibold text-text-primary text-xs">{doc.document_type.replace(/_/g, " ")}</span>
-                            <StatusBadge tone={DOC_TONES[doc.verification_status] ?? "caution"} label={sentenceCase(doc.verification_status)} />
+                            <StatusBadge tone={DOC_TONES[doc.verification_status] ?? "caution"} label={doc.verification_status === "SUPERSEDED" ? "Replaced" : sentenceCase(doc.verification_status)} />
                           </div>
 
                           <div className="flex items-center gap-1">

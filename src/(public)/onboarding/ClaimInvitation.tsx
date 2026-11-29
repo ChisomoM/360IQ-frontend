@@ -44,7 +44,7 @@ export default function ClaimInvitation() {
     const fetchPreview = async () => {
       try {
         const res: any = await retrieve("ONBOARDING_PREVIEW", {}, { token });
-        if (res) {
+        if (res?.valid) {
           setInvitePreview({
             company_name: res.company_name,
             email: res.email,

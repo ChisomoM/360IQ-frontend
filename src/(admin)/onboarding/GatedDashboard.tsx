@@ -45,6 +45,11 @@ export default function GatedDashboard() {
   const state = onboardingData?.state || "REGISTERED";
   const companyName = onboardingData?.company_name || "Your company";
   const badge = onboardingStateBadge(state);
+  const needsAction = state === "INFO_REQUESTED" || state === "REJECTED";
+  const reviewerMessage =
+    state === "REJECTED"
+      ? onboardingData?.review_notes || "The compliance team did not approve this registration. Check your details and documents, then submit again."
+      : onboardingData?.info_requested_fields || onboardingData?.review_notes || "Please review NDA signature or incorporation docs.";
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-surface-0 text-text-primary">
@@ -63,17 +68,19 @@ export default function GatedDashboard() {
           </SectionCard>
         ) : (
           <>
-            <PageHeader crumb={companyName} title="Onboarding review pending" description="Your company registration is locked while ControlHub supervisors review it." />
+            <PageHeader
+              crumb={companyName}
+              title={state === "REJECTED" ? "Registration not approved" : needsAction ? "Changes requested" : "Onboarding review pending"}
+              description={needsAction ? "Update your registration and submit it again." : "Your company registration is locked while ControlHub supervisors review it."}
+            />
 
             <SectionCard title="Review status" actions={<StatusBadge tone={badge.tone} label={badge.label} />}>
-              {state === "INFO_REQUESTED" ? (
+              {needsAction ? (
                 <div className="space-y-3">
-                  <p className="text-sm font-semibold text-text-primary">Changes requested</p>
-                  <p className="break-words rounded-md bg-caution-tint p-3 text-sm text-caution">
-                    {onboardingData?.info_requested_fields || "Please review NDA signature or incorporation docs."}
-                  </p>
+                  <p className="text-sm font-semibold text-text-primary">{state === "REJECTED" ? "Reason given" : "Changes requested"}</p>
+                  <p className="break-words rounded-md bg-caution-tint p-3 text-sm text-caution">{reviewerMessage}</p>
                   <Button onClick={() => navigate("/onboarding/wizard")}>
-                    <ClipboardList /> Update registration
+                    <ClipboardList /> {state === "REJECTED" ? "Update and resubmit" : "Update registration"}
                   </Button>
                 </div>
               ) : (
