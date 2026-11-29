@@ -41,7 +41,7 @@ export function ContractTable({ contracts, showCompany = true }: { contracts: Co
         {contracts.map((c) => (
           <li key={c.id}>
             <Link to={`/admin/contracts/${c.id}`} className="flex min-w-0 items-start gap-3 px-4 py-4 hover:bg-surface-2 focus-visible:bg-surface-2">
-              <LookaheadRing start={c.start_date} end={c.end_date} notice={c.notice_deadline} size={44} compact tone={ringTone(c)} />
+              <LookaheadRing start={c.term_start ?? c.start_date} end={c.end_date} notice={c.notice_deadline} size={44} compact tone={ringTone(c)} />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="break-words font-semibold text-text-primary">{c.title}</p>
                 {showCompany && <p className="break-words text-sm text-text-secondary">{c.company.name}</p>}
@@ -49,9 +49,17 @@ export function ContractTable({ contracts, showCompany = true }: { contracts: Co
                   <ContractStatusBadge status={c.status} label={c.status_label} />
                   <ToCheck c={c} />
                 </div>
-                <div className="text-sm">
-                  <NextDate c={c} />
-                </div>
+                <dl className="grid grid-cols-2 gap-x-3 text-sm">
+                  <div>
+                    <dt className="text-xs text-text-muted">Notice deadline</dt>
+                    <dd className={c.notice_deadline ? "font-mono font-semibold text-text-primary" : "text-text-muted"}>{c.notice_deadline ? fmtDay(c.notice_deadline) : "Not known"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-text-muted">Ends</dt>
+                    <dd className={c.end_date ? "font-mono font-semibold text-text-primary" : "text-text-muted"}>{c.end_date ? fmtDay(c.end_date) : "Not known"}</dd>
+                  </div>
+                </dl>
+                {c.next_key_date && <p className="text-xs text-text-secondary">Next: {NEXT_LABEL[c.next_key_kind]?.toLowerCase() ?? "key date"} {relDays(c.next_key_date)}</p>}
               </div>
             </Link>
           </li>
@@ -74,7 +82,7 @@ export function ContractTable({ contracts, showCompany = true }: { contracts: Co
               <TableRow key={c.id}>
                 <TableCell className="max-w-[22rem]">
                   <div className="flex items-center gap-3">
-                    <LookaheadRing start={c.start_date} end={c.end_date} notice={c.notice_deadline} size={36} compact tone={ringTone(c)} />
+                    <LookaheadRing start={c.term_start ?? c.start_date} end={c.end_date} notice={c.notice_deadline} size={36} compact tone={ringTone(c)} />
                     <div className="min-w-0">
                       <Link to={`/admin/contracts/${c.id}`} className="block truncate font-semibold text-text-primary hover:text-signal-text hover:underline">
                         {c.title}

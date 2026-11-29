@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { SectionBody } from "@/components/shared/SectionBody";
 import { SectionCard } from "@/components/shared/SectionCard";
 import { CONTRACTS_CHANGED, getContractMeta, listContracts } from "@/lib/api/contracts";
+import { useAuth } from "@/lib/context/useAuth";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import type { Contract } from "@/types/contract";
 import { AddContractDialog } from "./AddContractDialog";
 import { ContractTable } from "./ContractTable";
@@ -17,6 +19,7 @@ export function CompanyContracts({ companyId, companyName, canView }: { companyI
   const [canManage, setCanManage] = useState(false);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  const { user } = useAuth();
 
   const load = useCallback(async () => {
     if (!canView) return;
@@ -33,12 +36,12 @@ export function CompanyContracts({ companyId, companyName, canView }: { companyI
     void load();
     if (canView) {
       getContractMeta()
-        .then((m) => setCanManage(m.can_manage))
+        .then((m) => setCanManage(m.can_manage && hasPermission(user, PERMISSIONS["documents.create"])))
         .catch(() => setCanManage(false));
     }
     window.addEventListener(CONTRACTS_CHANGED, load);
     return () => window.removeEventListener(CONTRACTS_CHANGED, load);
-  }, [load, canView]);
+  }, [load, canView, user]);
 
   if (!canView) {
     return (

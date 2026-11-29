@@ -17,58 +17,112 @@ function splitDuration(v: string): { n: string; unit: string } {
   return { n: m[1], unit: m[2].endsWith("s") ? m[2] : `${m[2]}s` };
 }
 
-function amountNumber(v: string): string {
-  const m = /^[A-Z]{3}\s+(\d+(?:\.\d+)?)$/.exec(v.trim());
-  return m ? m[1] : v;
+function amountParts(v: string): { cur: string; n: string } {
+  const m = /^([A-Z]{3})\s+(\d+(?:\.\d+)?)$/.exec(v.trim());
+  return m ? { cur: m[1], n: m[2] } : { cur: "ZMW", n: "" };
+}
+
+/** A number and a unit. The unit is kept even before a number is typed. */
+function DurationInput({ value, onChange, id, ariaLabel }: { value: string; onChange: (v: string) => void; id: string; ariaLabel?: string }) {
+  const parsed = splitDuration(value);
+  const [unit, setUnit] = useState(parsed.unit);
+  useEffect(() => {
+    if (parsed.n) setUnit(parsed.unit);
+  }, [parsed.n, parsed.unit]);
+  const set = (n: string, u: string) => onChange(n ? `${n} ${u}` : "");
+  return (
+    <div className="flex gap-2">
+      <Input id={id} type="number" min={1} inputMode="numeric" value={parsed.n} onChange={(e) => set(e.target.value, unit)} className="w-28 font-mono" aria-label={ariaLabel} />
+      <Select
+        value={unit}
+        onValueChange={(u) => {
+          setUnit(u);
+          set(parsed.n, u);
+        }}
+      >
+        <SelectTrigger className="w-36" aria-label="Unit">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="days">days</SelectItem>
+          <SelectItem value="months">months</SelectItem>
+          <SelectItem value="years">years</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+const CURRENCIES = ["ZMW", "USD", "ZAR", "EUR", "GBP"];
+
+/** An amount with its currency (ZMW unless the contract says otherwise); at most two decimals. */
+function AmountInput({ value, onChange, id, ariaLabel }: { value: string; onChange: (v: string) => void; id: string; ariaLabel?: string }) {
+  const parsed = amountParts(value);
+  const [cur, setCur] = useState(parsed.cur);
+  const [text, setText] = useState(parsed.n);
+  useEffect(() => {
+    const p = amountParts(value);
+    if (p.n) {
+      setCur(p.cur);
+      setText((t) => (Number(t) === Number(p.n) ? t : p.n));
+    }
+  }, [value]);
+  const emit = (c: string, n: string) => onChange(n && !n.endsWith(".") ? `${c} ${n}` : "");
+  const currencies = CURRENCIES.includes(cur) ? CURRENCIES : [cur, ...CURRENCIES];
+  return (
+    <div className="flex items-center gap-2">
+      <Select
+        value={cur}
+        onValueChange={(c) => {
+          setCur(c);
+          emit(c, text);
+        }}
+      >
+        <SelectTrigger className="w-24 font-mono" aria-label="Currency">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {currencies.map((c) => (
+            <SelectItem key={c} value={c} className="font-mono">
+              {c}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Input
+        id={id}
+        inputMode="decimal"
+        value={text}
+        aria-label={ariaLabel}
+        onChange={(e) => {
+          const raw = e.target.value.replace(/[^\d.]/g, "");
+          const m = /^(\d*)(\.?\d{0,2})/.exec(raw);
+          const n = m ? m[1] + m[2] : "";
+          setText(n);
+          emit(cur, n);
+        }}
+        className="font-mono"
+        placeholder="1250000"
+      />
+    </div>
+  );
 }
 
 /** An input for a term value. It returns the value in the form the backend expects. */
-export function TermValueInput({ kind, value, onChange, id }: { kind: TermKind; value: string; onChange: (v: string) => void; id: string }) {
+export function TermValueInput({ kind, value, onChange, id, ariaLabel }: { kind: TermKind; value: string; onChange: (v: string) => void; id: string; ariaLabel?: string }) {
   if (kind === "DATE") {
-    return <Input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className="font-mono" />;
+    return <Input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className="font-mono" aria-label={ariaLabel} />;
   }
   if (kind === "DURATION") {
-    const d = splitDuration(value);
-    const set = (n: string, unit: string) => onChange(n ? `${n} ${unit}` : "");
-    return (
-      <div className="flex gap-2">
-        <Input id={id} type="number" min={1} inputMode="numeric" value={d.n} onChange={(e) => set(e.target.value, d.unit)} className="w-28 font-mono" aria-label="Number" />
-        <Select value={d.unit} onValueChange={(u) => set(d.n, u)}>
-          <SelectTrigger className="w-36" aria-label="Unit">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="days">days</SelectItem>
-            <SelectItem value="months">months</SelectItem>
-            <SelectItem value="years">years</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-    );
+    return <DurationInput value={value} onChange={onChange} id={id} ariaLabel={ariaLabel} />;
   }
   if (kind === "AMOUNT") {
-    const cur = /^([A-Z]{3})\s/.exec(value)?.[1] ?? "ZMW";
-    return (
-      <div className="flex items-center gap-2">
-        <span className="font-mono text-sm font-semibold text-text-secondary">{cur}</span>
-        <Input
-          id={id}
-          inputMode="decimal"
-          value={amountNumber(value)}
-          onChange={(e) => {
-            const n = e.target.value.replace(/[^\d.]/g, "");
-            onChange(n ? `${cur} ${n}` : "");
-          }}
-          className="font-mono"
-          placeholder="1250000"
-        />
-      </div>
-    );
+    return <AmountInput value={value} onChange={onChange} id={id} ariaLabel={ariaLabel} />;
   }
   if (kind === "RENEWAL") {
     return (
       <Select value={value || undefined} onValueChange={onChange}>
-        <SelectTrigger id={id}>
+        <SelectTrigger id={id} aria-label={ariaLabel}>
           <SelectValue placeholder="Choose" />
         </SelectTrigger>
         <SelectContent>
@@ -81,7 +135,7 @@ export function TermValueInput({ kind, value, onChange, id }: { kind: TermKind; 
       </Select>
     );
   }
-  return <Textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={3} maxLength={1000} />;
+  return <Textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={3} maxLength={1000} aria-label={ariaLabel} />;
 }
 
 // ─── one term ────────────────────────────────────────────────────────────────
@@ -154,7 +208,7 @@ export function TermRow({
 
         {editing ? (
           <div className="space-y-2">
-            <TermValueInput kind={term.kind} id={`term-${term.id}`} value={draft} onChange={setDraft} />
+            <TermValueInput kind={term.kind} id={`term-${term.id}`} value={draft} onChange={setDraft} ariaLabel={term.label} />
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => run("edit", () => onEdit(draft))} disabled={!draft.trim() || !!busy}>
                 {busy === "edit" ? <Loader2 className="animate-spin" /> : <Check />} Save
@@ -184,6 +238,7 @@ export function TermRow({
         {term.reviewed_by && term.review !== "PENDING" && (
           <p className="text-xs text-text-muted">
             {badge.label} by {term.reviewed_by}
+            {term.uncertain && term.source === "AI" && ` · it had been flagged: ${term.uncertain_reason}`}
           </p>
         )}
 
@@ -209,7 +264,7 @@ export function TermRow({
 
       <figure className="min-w-0 rounded-md border border-line bg-surface-2 p-3">
         {term.quote ? (
-          <blockquote className="break-words text-sm leading-relaxed text-text-primary">“{term.quote}”</blockquote>
+          <blockquote className="break-words font-mono text-sm leading-relaxed text-text-primary">“{term.quote}”</blockquote>
         ) : (
           <p className="text-sm text-text-muted">No quote was given for this value.</p>
         )}

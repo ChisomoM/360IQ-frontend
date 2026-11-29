@@ -9,10 +9,17 @@ export function dayDate(value: string | null | undefined): Date | null {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
-/** `31 Dec 2026` for a date-only value; '' when missing. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** `31 Dec 2026` for a date-only value (or the date part of a timestamp, in local time); '' when missing. */
 export function fmtDay(value: string | null | undefined): string {
-  const d = dayDate(value);
-  return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  let d = dayDate(value);
+  if (!d && value) {
+    const t = new Date(value);
+    if (!Number.isNaN(t.getTime())) d = t;
+  }
+  // fixed month names: browsers write September as "Sept"
+  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : "";
 }
 
 /** Whole days from today to the date (negative when past). */

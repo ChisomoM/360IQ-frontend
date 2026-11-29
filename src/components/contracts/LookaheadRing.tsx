@@ -89,10 +89,10 @@ export function LookaheadRing({
       {!compact && (
         <>
           <text x={c} y={c - 4} textAnchor="middle" className="fill-text-primary font-mono" style={{ fontSize: size / 6, fontWeight: 700 }}>
-            {known && left !== null ? (left >= 0 ? left : 0) : "–"}
+            {left !== null ? Math.max(left, 0) : "–"}
           </text>
           <text x={c} y={c + size / 9} textAnchor="middle" className="fill-text-secondary" style={{ fontSize: size / 14 }}>
-            {known ? (toNotice ? "days to notice" : left !== null && left >= 0 ? "days to the end" : "days left") : "dates needed"}
+            {left === null ? "dates needed" : toNotice ? "days to notice" : left >= 0 ? "days to the end" : "days left"}
           </text>
         </>
       )}

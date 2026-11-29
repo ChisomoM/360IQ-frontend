@@ -74,6 +74,7 @@ export interface Contract {
   status: ContractStatus;
   status_label: string;
   start_date: string | null;
+  term_start: string | null;
   end_date: string | null;
   notice_deadline: string | null;
   next_key_date: string | null;

@@ -22,8 +22,9 @@ export async function listContracts(filters: ContractFilters = {}): Promise<Cont
   return Array.isArray(res) ? res : [];
 }
 
-export async function getContract(id: string): Promise<Contract> {
-  return await fetchData("CONTRACT", "GET", { id });
+/** poll = true for automatic refreshes, which are not recorded as a view in the audit log. */
+export async function getContract(id: string, poll = false): Promise<Contract> {
+  return await fetchData("CONTRACT", "GET", { id }, null, poll ? { poll: "1" } : {});
 }
 
 /** Uploads the file as a document (the existing flow), then puts the contract layer on it. */

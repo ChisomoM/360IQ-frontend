@@ -91,7 +91,7 @@ function KeyDatesCard({ c }: { c: Contract }) {
   return (
     <SectionCard title="Key dates" actions={<ContractStatusBadge status={c.status} label={c.status_label} />}>
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-        <LookaheadRing start={c.start_date} end={c.end_date} notice={c.notice_deadline} tone={tone} />
+        <LookaheadRing start={c.term_start ?? c.start_date} end={c.end_date} notice={c.notice_deadline} tone={tone} />
         <dl className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <KeyDate
@@ -249,7 +249,7 @@ function DetailsCard({ c, canManage, onSaved }: { c: Contract; canManage: boolea
                       ? "Could not be read"
                       : "Not yet"}
               {c.page_count > 0 && `, ${c.page_count} ${c.page_count === 1 ? "page" : "pages"}`}
-              {c.read_finished_at && `, ${fmtDay(c.read_finished_at.slice(0, 10))}`}
+              {c.read_finished_at && `, ${fmtDay(c.read_finished_at)}`}
             </dd>
           </div>
           {c.file_hash && (
@@ -274,14 +274,20 @@ export function ContractDetail() {
   const [rereading, setRereading] = useState(false);
   const since = useRef(Date.now());
 
-  const load = useCallback(async () => {
-    try {
-      setContract(await getContract(id));
-      setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the contract.");
-    }
-  }, [id]);
+  const failures = useRef(0);
+  const load = useCallback(
+    async (poll = false) => {
+      try {
+        setContract(await getContract(id, poll));
+        setError("");
+        failures.current = 0;
+      } catch (e) {
+        failures.current += 1;
+        setError(e instanceof Error ? e.message : "Could not load the contract.");
+      }
+    },
+    [id],
+  );
 
   useEffect(() => {
     void load();
@@ -291,11 +297,19 @@ export function ContractDetail() {
   }, [load]);
 
   const reading = contract ? isReading(contract.stage) : false;
+  // refresh while the file is read; stop after repeated failures and say so
+  const [pollStopped, setPollStopped] = useState(false);
   useEffect(() => {
-    if (!reading) return;
-    const t = setInterval(load, POLL_MS);
+    if (!reading || pollStopped) return;
+    const t = setInterval(() => {
+      if (failures.current >= 5) {
+        setPollStopped(true);
+        return;
+      }
+      void load(true);
+    }, POLL_MS);
     return () => clearInterval(t);
-  }, [reading, load]);
+  }, [reading, load, pollStopped]);
   useEffect(() => {
     if (contract && !reading) notifyContractsChanged();
   }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -325,10 +339,16 @@ export function ContractDetail() {
   }, [contract, onlyToCheck]);
 
   if (error && !contract) {
+    const notFound = /not found/i.test(error);
     return (
       <PageTransition>
         <SectionCard>
-          <EmptyState icon={<ScrollText size={24} />} title="Contract not found" description="It may have been removed, or you may not have access to its document." />
+          <EmptyState
+            icon={<ScrollText size={24} />}
+            title={notFound ? "Contract not found" : "The contract could not be loaded"}
+            description={notFound ? "It may have been removed, or you may not have access to its document." : error}
+            action={notFound ? undefined : { label: "Try again", onAction: () => void load() }}
+          />
         </SectionCard>
       </PageTransition>
     );
@@ -363,7 +383,25 @@ export function ContractDetail() {
             <SectionBody loading>{null}</SectionBody>
           </SectionCard>
         ) : reading ? (
-          <ReadingProgress contract={c} since={since.current} />
+          <>
+            <ReadingProgress contract={c} since={since.current} />
+            {pollStopped && (
+              <p role="alert" className="flex flex-wrap items-center gap-2 rounded-md bg-caution-tint px-4 py-3 text-sm text-caution">
+                <AlertTriangle size={16} aria-hidden="true" /> Progress could not be refreshed.
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    failures.current = 0;
+                    setPollStopped(false);
+                    void load(true);
+                  }}
+                >
+                  Try again
+                </Button>
+              </p>
+            )}
+          </>
         ) : (
           <>
             {c.newer_version && (
@@ -386,7 +424,7 @@ export function ContractDetail() {
               title="Terms"
               actions={
                 <div className="flex flex-wrap items-center gap-2">
-                  {pending > 0 && (
+                  {(pending > 0 || onlyToCheck) && (
                     <Button size="sm" variant={onlyToCheck ? "secondary" : "ghost"} onClick={() => setOnlyToCheck((x) => !x)} aria-pressed={onlyToCheck}>
                       {onlyToCheck ? "Show all" : `Only to check (${pending})`}
                     </Button>

@@ -12,6 +12,7 @@ import type { Ref } from "@/types/contract";
 
 const ACCEPT = ".pdf,.docx,.txt,image/jpeg,image/png";
 const MAX_BYTES = 25 * 1024 * 1024;
+const MAX_SCAN_BYTES = 15 * 1024 * 1024;
 
 /**
  * Adds a contract: the file goes through the existing document upload, then the
@@ -39,23 +40,29 @@ export function AddContractDialog({
   const [busy, setBusy] = useState<"" | "upload" | "link">("");
   const [error, setError] = useState("");
 
+  // reset when the dialog opens, unless a file was already uploaded and its contract not yet made:
+  // then the form is kept so finishing does not upload the file a second time
+  const fixedId = fixedCompany?.id;
   useEffect(() => {
-    if (open) {
-      setFile(null);
-      setTitle("");
-      setCompany(fixedCompany ?? null);
-      setSigners([]);
-      setDealId("");
-      setVisibility("restricted");
-      setDocId(null);
-      setError("");
-    }
-  }, [open, fixedCompany]);
+    if (!open) return;
+    setError("");
+    if (docId) return;
+    setFile(null);
+    setTitle("");
+    setCompany(fixedCompany ?? null);
+    setSigners([]);
+    setDealId("");
+    setVisibility("restricted");
+  }, [open, fixedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickFile = (f: File | null) => {
     setError("");
     if (f && f.size > MAX_BYTES) {
       setError("The file is larger than 25 MB.");
+      return;
+    }
+    if (f && f.type.startsWith("image/") && f.size > MAX_SCAN_BYTES) {
+      setError("A photo or scan can be at most 15 MB.");
       return;
     }
     setFile(f);
@@ -81,6 +88,7 @@ export function AddContractDialog({
         deal_id: dealId.trim() || undefined,
         title: title.trim(),
       });
+      setDocId(null);
       toast.success("Contract added. ContractIQ is reading it now.");
       notifyContractsChanged();
       onOpenChange(false);
@@ -105,7 +113,7 @@ export function AddContractDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <Field label="Contract file" htmlFor="ac-file" hint="PDF, Word or a photo of each page. Scanned PDFs are read too.">
+          <Field label="Contract file" htmlFor="ac-file" hint="PDF, Word or a photo of each page. Scanned PDFs are read too, up to 15 MB.">
             {file ? (
               <div className="flex items-center justify-between gap-2 rounded-md border border-line p-3 text-sm">
                 <span className="min-w-0 break-all font-semibold">{file.name}</span>

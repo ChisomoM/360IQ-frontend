@@ -15,6 +15,8 @@ import { ContractAlertsPanel } from "@/components/contracts/ContractAlerts";
 import { ContractTable } from "@/components/contracts/ContractTable";
 import { CONTRACTS_CHANGED, getContractMeta, listContracts } from "@/lib/api/contracts";
 import { STATUS_ORDER } from "@/lib/contracts";
+import { useAuth } from "@/lib/context/useAuth";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import type { Contract, ContractMeta } from "@/types/contract";
 
 const ALL = "ALL";
@@ -27,6 +29,9 @@ export function ContractsList() {
   const [meta, setMeta] = useState<ContractMeta | null>(null);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  const { user } = useAuth();
+  // adding uploads through /documents, which needs documents.create as well
+  const canAdd = Boolean(meta?.can_manage) && hasPermission(user, PERMISSIONS["documents.create"]);
   const company = params.get("company") ?? ALL;
   const status = params.get("status") ?? ALL;
   const [q, setQ] = useState(params.get("q") ?? "");
@@ -44,7 +49,7 @@ export function ContractsList() {
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load contracts.");
-      setContracts([]);
+      setContracts((prev) => prev ?? []);
     }
   }, []);
   useEffect(() => {
@@ -95,7 +100,7 @@ export function ContractsList() {
           title="ContractIQ"
           description="Contracts in order of their next key date. The notice deadline comes before the end date, so no renewal window is missed."
           actions={
-            meta?.can_manage && (
+            canAdd && (
               <Button onClick={() => setAdding(true)}>
                 <Plus /> Add contract
               </Button>
@@ -171,7 +176,7 @@ export function ContractsList() {
                     ? "Change the search or filters to see more."
                     : "Add a contract to see its key terms, notice deadline and end date, with a reminder before each."
                 }
-                action={!filtered && meta?.can_manage ? { label: "Add contract", onAction: () => setAdding(true) } : undefined}
+                action={!filtered && canAdd ? { label: "Add contract", onAction: () => setAdding(true) } : undefined}
               />
             }
           >
