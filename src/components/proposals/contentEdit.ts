@@ -14,6 +14,25 @@ export type EditorRead =
   | { ok: true; value: unknown }
   | { ok: false; error: string; fieldErrors: Record<string, string> };
 
+/** How a proposal type wants one of its top-level values edited. */
+export interface FieldHint {
+  label?: string;
+  /** a fixed list of allowed values, shown as a select */
+  options?: { value: string; label: string }[];
+  multiline?: boolean;
+  /** height of the multi-line box */
+  rows?: number;
+  /** a YYYY-MM-DD date, or empty */
+  date?: boolean;
+}
+
+export interface EditorHints {
+  /** top-level keys in the order a person reads them; other keys follow */
+  order?: string[];
+  /** `current` holds the values as they stand, so one field can depend on another */
+  field?: (key: string, current: Record<string, unknown>) => FieldHint | undefined;
+}
+
 export const pathKey = (path: Path): string => JSON.stringify(path);
 
 export function isRecord(v: unknown): v is Record<string, unknown> {

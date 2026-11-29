@@ -33,6 +33,8 @@ export interface Proposal {
   /** ACCOUNT | CONTACT | DOCUMENT, or empty */
   subject_kind: string;
   subject_id: string | null;
+  /** Name of the company or person, empty when unknown or the viewer may not see profiles. */
+  subject_name: string;
   summary: string;
   evidence: ProposalEvidence[];
   /** The AI's own estimate, 0 to 1. Advisory only: never sort, filter or select by it. */
@@ -62,6 +64,9 @@ export interface ProposalList {
 export interface ProposalQuery {
   /** leave out for every status */
   status?: ProposalStatus;
+  feature?: string;
+  subject_kind?: string;
+  subject_id?: string;
   limit?: number;
   offset?: number;
 }

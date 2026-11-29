@@ -4,11 +4,13 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { fieldLabel } from "./labels";
-import { isRecord, pathKey, readEditor, toJsonText, type EditorState, type Overrides, type Path } from "./contentEdit";
+import { isRecord, pathKey, readEditor, toJsonText, type EditorHints, type EditorState, type FieldHint, type Overrides, type Path } from "./contentEdit";
 
 const LONG_TEXT = 80;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 interface NodeProps {
   value: unknown;
@@ -18,15 +20,37 @@ interface NodeProps {
   errors: Record<string, string>;
   disabled?: boolean;
   onSet: (key: string, v: string | boolean) => void;
+  hints?: EditorHints;
+  /** the top-level object as it stands, for hints that depend on another value */
+  current: Record<string, unknown>;
+}
+
+/** Hints apply only to the values directly inside the content object. */
+function hintFor(path: Path, hints: EditorHints | undefined, current: Record<string, unknown>): FieldHint | undefined {
+  const key = path[0];
+  return path.length === 1 && typeof key === "string" ? hints?.field?.(key, current) : undefined;
+}
+
+function ordered(entries: [string, unknown][], order: string[] | undefined): [string, unknown][] {
+  if (!order) return entries;
+  const rank = (k: string) => {
+    const i = order.indexOf(k);
+    return i < 0 ? order.length : i;
+  };
+  return [...entries].sort((a, b) => rank(a[0]) - rank(b[0]));
 }
 
 function Node({ value, path, label, ...rest }: NodeProps) {
-  const { overrides, errors, disabled, onSet } = rest;
+  const { overrides, errors, disabled, onSet, hints, current } = rest;
 
   if (Array.isArray(value) || isRecord(value)) {
     const entries: [string | number, unknown, string][] = Array.isArray(value)
       ? value.map((x: unknown, i: number): [number, unknown, string] => [i, x, `${label || "Item"} ${i + 1}`])
-      : Object.entries(value).map(([k, x]): [string, unknown, string] => [k, x, fieldLabel(k)]);
+      : ordered(Object.entries(value), path.length === 0 ? hints?.order : undefined).map(([k, x]): [string, unknown, string] => [
+          k,
+          x,
+          hintFor([...path, k], hints, current)?.label ?? fieldLabel(k),
+        ]);
     const body =
       entries.length === 0 ? (
         <p className="text-sm text-text-muted">Nothing inside. Use the JSON view to add something.</p>
@@ -70,14 +94,41 @@ function Node({ value, path, label, ...rest }: NodeProps) {
   }
 
   const text = changed ? String(overrides[key]) : String(value);
-  const long = typeof value === "string" && (value.length > LONG_TEXT || value.includes("\n"));
+  const hint = typeof value === "string" ? hintFor(path, hints, current) : undefined;
+
+  if (hint?.options) {
+    // a value outside the list stays visible, so it is never dropped without the reviewer seeing it
+    const options = !text || hint.options.some((o) => o.value === text) ? hint.options : [...hint.options, { value: text, label: `${text} (not an allowed value)` }];
+    return (
+      <div className="min-w-0 space-y-1">
+        {name}
+        <Select value={text} disabled={disabled} onValueChange={(v) => v && onSet(key, v)}>
+          <SelectTrigger aria-label={label || "Value"}>
+            <SelectValue placeholder="Choose one" />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    );
+  }
+
+  const long = typeof value === "string" && (hint?.multiline || value.length > LONG_TEXT || value.includes("\n"));
+  // a date picker only when what the AI wrote can be shown in one
+  const date = Boolean(hint?.date) && (value === "" || DATE.test(String(value)));
   return (
     <label className="block min-w-0 space-y-1">
       {name}
       {long ? (
-        <Textarea rows={4} value={text} disabled={disabled} onChange={(e) => onSet(key, e.target.value)} />
+        <Textarea rows={hint?.rows ?? 4} className="resize-y" value={text} disabled={disabled} onChange={(e) => onSet(key, e.target.value)} />
       ) : (
         <Input
+          type={date ? "date" : undefined}
           value={text}
           disabled={disabled}
           inputMode={typeof value === "number" ? "decimal" : undefined}
@@ -90,9 +141,20 @@ function Node({ value, path, label, ...rest }: NodeProps) {
   );
 }
 
-export function ContentEditor({ state, onChange, disabled }: { state: EditorState; onChange: (s: EditorState) => void; disabled?: boolean }) {
+export function ContentEditor({
+  state,
+  onChange,
+  disabled,
+  hints,
+}: {
+  state: EditorState;
+  onChange: (s: EditorState) => void;
+  disabled?: boolean;
+  hints?: EditorHints;
+}) {
   const read = readEditor(state);
   const errors: Record<string, string> = read.ok ? {} : read.fieldErrors;
+  const current = read.ok && isRecord(read.value) ? read.value : {};
 
   // switching views is only offered when the current text or values can be read
   const switchView = () => {
@@ -113,6 +175,8 @@ export function ContentEditor({ state, onChange, disabled }: { state: EditorStat
           overrides={state.overrides}
           errors={errors}
           disabled={disabled}
+          hints={hints}
+          current={current}
           onSet={(key, v) => onChange({ ...state, overrides: { ...state.overrides, [key]: v } })}
         />
       ) : (

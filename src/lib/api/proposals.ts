@@ -16,6 +16,9 @@ export function errorText(e: unknown, fallback: string): string {
 export async function listProposals(q: ProposalQuery = {}): Promise<ProposalList> {
   const query: Record<string, string> = {};
   if (q.status) query.status = q.status;
+  if (q.feature) query.feature = q.feature;
+  if (q.subject_kind) query.subject_kind = q.subject_kind;
+  if (q.subject_id) query.subject_id = q.subject_id;
   if (q.limit) query.limit = String(q.limit);
   if (q.offset) query.offset = String(q.offset);
   const r = (await fetchData("PROPOSALS", "GET", {}, null, query)) as Partial<ProposalList> | undefined;
@@ -31,9 +34,12 @@ export async function saveProposalEdit(id: string, edited: unknown): Promise<Pro
   return await fetchData("PROPOSAL", "PUT", { id: encodeURIComponent(id) }, { edited });
 }
 
-/** Applies the saved version (the edit when there is one, else the AI's content). */
-export async function approveProposal(id: string): Promise<Proposal> {
-  return await fetchData("PROPOSAL_APPROVE", "POST", { id: encodeURIComponent(id) }, {});
+/**
+ * Applies the saved version (the edit when there is one, else the AI's content).
+ * `reason` is the reviewer's note, which some types require.
+ */
+export async function approveProposal(id: string, reason?: string): Promise<Proposal> {
+  return await fetchData("PROPOSAL_APPROVE", "POST", { id: encodeURIComponent(id) }, reason ? { reason } : {});
 }
 
 /** Deletes the proposal for good. */

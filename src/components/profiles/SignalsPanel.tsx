@@ -45,7 +45,7 @@ export function SignalsPanel({ entity, id }: { entity: "person" | "company"; id:
         loading={!failed && items === null}
         error={failed ? "Signals could not be loaded." : undefined}
         isEmpty={items?.length === 0}
-        empty={<EmptyState icon={<Activity size={24} />} title="No captured signals yet" description="Needs, budgets and next steps confirmed from captured leads appear here." />}
+        empty={<EmptyState icon={<Activity size={24} />} title="No captured signals yet" description="Needs, budgets and next steps confirmed from captured leads or approved research appear here." />}
       >
         {sources.length > 0 && (
           <p className="px-6 pb-3 text-sm text-text-secondary">

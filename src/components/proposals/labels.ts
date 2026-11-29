@@ -8,8 +8,18 @@ export function fieldLabel(key: string): string {
   return labelOf(key.replace(/([a-z0-9])([A-Z])/g, "$1 $2")) || "(no name)";
 }
 
-/** "research.person_role" -> "Research: Person role" */
+const TYPE_LABEL: ReadonlyMap<string, string> = new Map([
+  ["research.field", "Company detail"],
+  ["research.note", "Company notes"],
+  ["research.person", "Person at this company"],
+  ["research.signal", "Company signal"],
+  ["research.pep", "Possible politically exposed person"],
+]);
+
+/** A known type in plain words, otherwise "research.person_role" -> "Research: Person role". */
 export function typeLabel(type: string): string {
+  const known = TYPE_LABEL.get(type);
+  if (known) return known;
   const parts = type.split(".").filter(Boolean).map(fieldLabel);
   return parts.length ? parts.join(": ") : "Suggestion";
 }
@@ -22,6 +32,11 @@ const SUBJECT_LABEL: Record<string, string> = {
 
 export function subjectLabel(kind: string): string {
   return SUBJECT_LABEL[kind] ?? labelOf(kind);
+}
+
+/** Who or what the suggestion is about: the name when the server sends it, else the kind. */
+export function aboutLabel(p: Proposal): string {
+  return p.subject_name || subjectLabel(p.subject_kind);
 }
 
 export function hasEdit(p: Proposal): boolean {

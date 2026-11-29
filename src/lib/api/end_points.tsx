@@ -189,6 +189,12 @@ export const API: Record<string, string> = {
   PROPOSAL: "proposals/:id",
   PROPOSAL_APPROVE: "proposals/:id/approve",
   PROPOSAL_DENY: "proposals/:id/deny",
+
+  // ResearchIQ: research on a company
+  RESEARCH_COMPANY: "research/companies/:id",
+  RESEARCH_COMPANY_RUNS: "research/companies/:id/runs",
+  RESEARCH_RUN: "research/runs/:id",
+  RESEARCH_RUN_CANCEL: "research/runs/:id/cancel",
 };
 
 export const getRoute = (val: string): string => {

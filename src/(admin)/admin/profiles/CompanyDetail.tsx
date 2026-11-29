@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, FileText, Gem, GitMerge, Handshake, Link2, MapPin, ScrollText, Trash2, Users, Edit2 } from "@/components/icons";
@@ -39,8 +39,9 @@ import { PersonFormDialog } from "@/components/profiles/PersonFormDialog";
 import { Timeline } from "@/components/profiles/Timeline";
 import { SignalsPanel } from "@/components/profiles/SignalsPanel";
 import { MergeDialog, MergeHistory } from "@/components/profiles/MergeParts";
+import { ResearchTab } from "@/components/research/ResearchTab";
 
-type Tab = "overview" | "people" | "timeline" | "signals" | "deals" | "contracts" | "documents" | "valueiq";
+type Tab = "overview" | "people" | "research" | "timeline" | "signals" | "deals" | "contracts" | "documents" | "valueiq";
 
 const SENSITIVE = new Set(["phone", "email", "notes", "background_notes", "reputation_notes", "tax_number"]);
 
@@ -78,6 +79,25 @@ export function CompanyDetail() {
     await load();
     setReload((n) => n + 1);
   }, [load]);
+
+  // the company on screen now: a late answer for another one is ignored
+  const shownId = useRef(id);
+  useEffect(() => {
+    shownId.current = id;
+  }, [id]);
+
+  /** Reads the company again after an approved suggestion, without leaving the tab or the page. */
+  const reloadAfterApproval = useCallback(async () => {
+    if (!id) return;
+    try {
+      const next = await getCompany(id);
+      if (shownId.current !== id) return;
+      setCompany(next);
+      setReload((n) => n + 1);
+    } catch {
+      toast.error("The suggestion was approved, but the company could not be refreshed. Reload the page to see the change.");
+    }
+  }, [id]);
 
   if (loading || !company) {
     return (
@@ -137,6 +157,7 @@ export function CompanyDetail() {
           tabs={[
             { id: "overview", label: "Overview" },
             { id: "people", label: "People", count: company.people_count },
+            ...(can?.view ? [{ id: "research" as const, label: "Research" }] : []),
             { id: "timeline", label: "Timeline" },
             { id: "signals", label: "Signals" },
             { id: "deals", label: "Deals" },
@@ -149,7 +170,10 @@ export function CompanyDetail() {
         >
           {tab === "overview" && <OverviewTab company={company} canManage={canManage} canMerge={Boolean(can?.merge)} reload={reload} onChanged={refresh} />}
           {tab === "people" && <PeopleTab companyId={company.id} canManage={canManage} reload={reload} onAdd={() => setAddingPerson(true)} />}
-          {tab === "timeline" && <Timeline entity="company" id={company.id} canManage={canManage} kinds={meta?.interaction_kinds ?? ["NOTE"]} reloadKey={reload} />}
+          {tab === "research" && can?.view && (
+            <ResearchTab key={company.id} company={company} canReview={Boolean(can.documents_read)} onApproved={() => void reloadAfterApproval()} />
+          )}
+          {tab === "timeline" &&<Timeline entity="company" id={company.id} canManage={canManage} kinds={meta?.interaction_kinds ?? ["NOTE"]} reloadKey={reload} />}
           {tab === "signals" && <SignalsPanel entity="company" id={company.id} />}
           {tab === "deals" && <PlaceholderTab kind="deals" companyId={company.id} />}
           {tab === "contracts" && <PlaceholderTab kind="contracts" companyId={company.id} />}

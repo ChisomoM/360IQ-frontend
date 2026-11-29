@@ -1,45 +1,61 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, ChevronDown, History, Inbox as InboxIcon, Loader2, Pencil, Save, Sparkles, Trash2 } from "@/components/icons";
+import { ArrowLeft, CheckCircle2, History, Inbox as InboxIcon, Sparkles } from "@/components/icons";
 import { PageTransition } from "@/components/PageTransition";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SectionBody } from "@/components/shared/SectionBody";
 import { SectionCard } from "@/components/shared/SectionCard";
-import { AiBadge, ErrorBanner, fmtTime } from "@/components/captures/parts";
-import { ContentEditor } from "@/components/proposals/ContentEditor";
-import { ContentView } from "@/components/proposals/ContentView";
-import { DenyDialog } from "@/components/proposals/DenyDialog";
+import { ErrorBanner, fmtTime } from "@/components/captures/parts";
 import { EvidenceList } from "@/components/proposals/EvidenceList";
 import { ConfidencePanel, ForbiddenState, ProposalStatusBadge, WarningList } from "@/components/proposals/parts";
-import { readEditor, sameJson, startEditor, type EditorState } from "@/components/proposals/contentEdit";
-import { fieldLabel, finalContent, hasEdit, subjectLabel, typeLabel } from "@/components/proposals/labels";
+import { DecisionActions, DecisionDialogs, SuggestionBody } from "@/components/proposals/ReviewParts";
+import { useReview } from "@/components/proposals/useReview";
+import { aboutLabel, fieldLabel, hasEdit, typeLabel } from "@/components/proposals/labels";
 import { PROPOSAL_RENDERERS } from "@/components/proposals/renderers";
-import { approveProposal, denyProposal, errorStatus, errorText, getProposal, saveProposalEdit } from "@/lib/api/proposals";
+import { errorStatus, errorText, getProposal } from "@/lib/api/proposals";
+import { getCompany } from "@/lib/api/profiles";
+import type { Company } from "@/types/profile";
 import type { Proposal } from "@/types/proposal";
 
 type Blocked = { kind: "forbidden" | "missing" } | { kind: "error"; message: string };
-type Notice = { tone: "risk" | "caution"; text: string };
 
 const INBOX = "/admin/proposals";
-const DECIDED = "This suggestion has already been decided, so your action was not applied.";
 
-function Content({ type, value }: { type: string; value: unknown }) {
-  const View = PROPOSAL_RENDERERS.get(type)?.View;
-  return View ? <View content={value} /> : <ContentView value={value} />;
+/**
+ * The company behind a waiting suggestion that changes a company field, to show its value
+ * today. Null when it is not needed or cannot be read: the review works without it.
+ */
+function useSubjectCompany(view: Proposal | null): Company | null {
+  const needed = view && PROPOSAL_RENDERERS.get(view.type)?.needsCompany && view.subject_kind === "ACCOUNT" && view.status === "PROPOSED";
+  const id = needed ? view.subject_id : null;
+  const [company, setCompany] = useState<Company | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let alive = true;
+    getCompany(encodeURIComponent(id))
+      .then((c) => alive && setCompany(c))
+      .catch(() => alive && setCompany(null));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  return company && company.id === id ? company : null;
 }
 
 function ReviewOne({ id }: { id: string }) {
   const navigate = useNavigate();
   const [view, setView] = useState<Proposal | null>(null);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
-  const [editor, setEditor] = useState<EditorState | null>(null);
-  const [busy, setBusy] = useState<"" | "save" | "approve" | "deny">("");
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [denyOpen, setDenyOpen] = useState(false);
-  const [readOnly, setReadOnly] = useState(false);
+  const company = useSubjectCompany(view);
+  const review = useReview({
+    id,
+    view,
+    setView,
+    onMissing: () => setBlocked({ kind: "missing" }),
+    onDenied: () => navigate(INBOX, { replace: true }),
+  });
+  const { editor, notice, readOnly } = review;
 
   const load = useCallback(async () => {
     setBlocked(null);
@@ -56,113 +72,6 @@ function ReviewOne({ id }: { id: string }) {
   useEffect(() => {
     void load();
   }, [load]);
-
-  /** Handles a refused save, approval or denial. */
-  const failed = async (e: unknown, fallback: string) => {
-    const status = errorStatus(e);
-    if (status === 404) {
-      setBlocked({ kind: "missing" });
-      return;
-    }
-    if (status === 403) {
-      setReadOnly(true);
-      setEditor(null);
-    }
-    if (status === 409) {
-      // 409 covers "already decided" and other conflicts: the current row tells which
-      try {
-        const fresh = await getProposal(id);
-        setView(fresh);
-        if (fresh.status !== "PROPOSED") {
-          setEditor(null);
-          setNotice({ tone: "caution", text: DECIDED });
-          return;
-        }
-      } catch (again) {
-        if (errorStatus(again) === 404) {
-          setBlocked({ kind: "missing" });
-          return;
-        }
-      }
-    }
-    setNotice({ tone: "risk", text: errorText(e, fallback) });
-  };
-
-  /** True when the suggestion is still waiting and is the same one the reviewer is looking at. */
-  const stillCurrent = async (seen: Proposal, changed: string): Promise<boolean> => {
-    const fresh = await getProposal(id);
-    if (fresh.status !== "PROPOSED") {
-      setView(fresh);
-      setEditor(null);
-      setNotice({ tone: "caution", text: DECIDED });
-      return false;
-    }
-    if (fresh.updated_at !== seen.updated_at) {
-      setView(fresh);
-      setNotice({ tone: "caution", text: changed });
-      return false;
-    }
-    return true;
-  };
-
-  const save = async () => {
-    if (!view || !editor) return;
-    const read = readEditor(editor);
-    if (!read.ok) {
-      setNotice({ tone: "risk", text: read.error });
-      return;
-    }
-    if (sameJson(read.value, finalContent(view))) {
-      setEditor(null);
-      setNotice(null);
-      toast.info("No changes to save.");
-      return;
-    }
-    setBusy("save");
-    setNotice(null);
-    try {
-      if (!(await stillCurrent(view, "This suggestion changed while you were editing. Your changes are still here. Check them, then save again."))) return;
-      // saving exactly what the AI proposed removes the edit
-      const back = sameJson(read.value, view.content);
-      setView(await saveProposalEdit(id, back ? null : read.value));
-      setEditor(null);
-      toast.success(back ? "Your edit was removed." : "Changes saved. They apply when the suggestion is approved.");
-    } catch (e) {
-      await failed(e, "Could not save your changes.");
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const approve = async () => {
-    if (!view) return;
-    setBusy("approve");
-    setNotice(null);
-    try {
-      if (!(await stillCurrent(view, "This suggestion changed since you opened it. Check it again, then approve."))) return;
-      setView(await approveProposal(id));
-      toast.success("Suggestion approved.");
-    } catch (e) {
-      await failed(e, "Could not approve this suggestion.");
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const deny = async () => {
-    setBusy("deny");
-    setNotice(null);
-    try {
-      await denyProposal(id);
-      toast.success("Suggestion denied and deleted.");
-      navigate(INBOX, { replace: true });
-    } catch (e) {
-      setDenyOpen(false);
-      await failed(e, "Could not deny this suggestion.");
-    } finally {
-      setBusy("");
-    }
-  };
 
   const crumb = (
     <Link to={INBOX} className="inline-flex items-center gap-1 font-medium text-signal-text hover:underline">
@@ -211,7 +120,7 @@ function ReviewOne({ id }: { id: string }) {
             <ProposalStatusBadge status={view.status} />
             <span className="font-mono text-xs">{fmtTime(view.created_at)}</span>
             {view.feature && <span className="[overflow-wrap:anywhere]">From: {fieldLabel(view.feature)}</span>}
-            {view.subject_kind && <span>About: {subjectLabel(view.subject_kind)}</span>}
+            {view.subject_kind && <span className="[overflow-wrap:anywhere]">About: {aboutLabel(view)}</span>}
             {view.subject_kind === "DOCUMENT" && view.subject_id && (
               <Link
                 to={`/admin/documents/${encodeURIComponent(view.subject_id)}`}
@@ -257,31 +166,7 @@ function ReviewOne({ id }: { id: string }) {
           }
           title={editing ? "Edit the suggestion" : edited ? "Edited version" : "What is suggested"}
         >
-          {editing ? (
-            <div className="space-y-3">
-              <ContentEditor state={editor} onChange={setEditor} disabled={busy !== ""} />
-              {edited && (
-                <Button type="button" variant="ghost" size="sm" className="h-10 sm:h-8" onClick={() => setEditor(startEditor(view.content))} disabled={busy !== ""}>
-                  <Sparkles /> Start again from the AI version
-                </Button>
-              )}
-            </div>
-          ) : (
-            <Content type={view.type} value={finalContent(view)} />
-          )}
-          {edited && (
-            <details className="group mt-4 border-t border-line pt-2">
-              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-text-primary">
-                <span className="flex items-center gap-2">
-                  What the AI first suggested <AiBadge />
-                </span>
-                <ChevronDown size={16} className="transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="pt-2">
-                <Content type={view.type} value={view.content} />
-              </div>
-            </details>
-          )}
+          <SuggestionBody view={view} review={review} company={company} />
         </SectionCard>
 
         {/* order matters: the evidence comes before the AI's confidence */}
@@ -301,61 +186,11 @@ function ReviewOne({ id }: { id: string }) {
 
         {waiting && !readOnly && (
           <div className="sticky bottom-0 z-20 rounded-lg border border-line bg-surface-1 px-4 py-3 shadow-raised">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-text-secondary" aria-live="polite">
-                {editing
-                  ? "Save or cancel your changes before deciding."
-                  : `${edited ? "Approving applies the edited version." : "Check the evidence before you decide."}${warnings > 0 ? ` ${warnings} warning${warnings === 1 ? "" : "s"} above.` : ""}`}
-              </p>
-              <div className="flex gap-2">
-                {editing ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="lg"
-                      className="flex-1 sm:flex-none"
-                      onClick={() => {
-                        setEditor(null);
-                        setNotice(null);
-                      }}
-                      disabled={busy !== ""}
-                    >
-                      Cancel
-                    </Button>
-                    <Button type="button" size="lg" className="flex-1 sm:flex-none" onClick={() => void save()} disabled={busy !== "" || !readEditor(editor).ok}>
-                      {busy === "save" ? <Loader2 className="animate-spin" /> : <Save />} Save changes
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button type="button" variant="destructive" size="lg" className="flex-1 px-3 sm:flex-none sm:px-5" onClick={() => setDenyOpen(true)} disabled={busy !== ""}>
-                      <Trash2 /> Deny
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="lg"
-                      className="flex-1 px-3 sm:flex-none sm:px-5"
-                      onClick={() => {
-                        setEditor(startEditor(finalContent(view)));
-                        setNotice(null);
-                      }}
-                      disabled={busy !== ""}
-                    >
-                      <Pencil /> Edit
-                    </Button>
-                    <Button type="button" size="lg" className="flex-1 px-3 sm:flex-none sm:px-5" onClick={() => void approve()} disabled={busy !== ""}>
-                      {busy === "approve" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} Approve
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
+            <DecisionActions view={view} review={review} />
           </div>
         )}
 
-        <DenyDialog open={denyOpen} busy={busy === "deny"} onCancel={() => setDenyOpen(false)} onConfirm={() => void deny()} />
+        <DecisionDialogs view={view} review={review} />
       </div>
     </PageTransition>
   );
