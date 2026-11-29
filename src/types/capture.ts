@@ -159,4 +159,6 @@ export interface SignalView {
   lead_source: string;
   captured_at: string;
   capture_id: string;
+  contract_id?: string;
+  category?: string;
 }

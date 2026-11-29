@@ -24,6 +24,7 @@ import {
   Inbox,
   Loader2,
   Sparkles,
+  ScrollText,
 } from "@/components/icons"
 import { AIChatSidebar } from "@/components/ai/AIChatSidebar"
 import { AppShell } from "@/components/layout/AppShell"
@@ -32,6 +33,7 @@ import { useAuth } from "@/lib/context/useAuth"
 import { hasPermission, PERMISSIONS } from "@/lib/permissions"
 import { useTenantBranding, useTenantBrandingEffect } from "@/lib/hooks/useTenantBranding"
 import { useInboxCount } from "@/lib/hooks/useCaptureInbox"
+import { useContractAlertCount } from "@/lib/hooks/useContractAlerts"
 
 export type AdminLayoutContext = {
   analyzeDocument: (doc: Document) => void;
@@ -50,6 +52,8 @@ export default function AdminLayout() {
   const canCapture = hasPermission(user, PERMISSIONS['capture.create'])
   const canReviewLeads = hasPermission(user, PERMISSIONS['capture.review'])
   const inboxCount = useInboxCount(canCapture || canReviewLeads)
+  const canContracts = hasPermission(user, PERMISSIONS['contracts.view']) && hasPermission(user, PERMISSIONS['profiles.view'])
+  const contractAlerts = useContractAlertCount(canContracts)
   const [isChatOpen, setIsChatOpen] = useState(false)
   const [pendingAnalysisDoc, setPendingAnalysisDoc] = useState<Document | null>(null)
   const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(null)
@@ -162,7 +166,7 @@ export default function AdminLayout() {
       label: "People",
       icon: Users,
       visible: hasPermission(user, PERMISSIONS['profiles.view']),
-      isActive: (path) => path.startsWith("/admin/people"),
+      isActive: (path) => path.startsWith("/admin/people") || path === "/admin/duplicates",
     },
     {
       to: "/admin/companies",
@@ -170,6 +174,16 @@ export default function AdminLayout() {
       icon: Briefcase,
       visible: hasPermission(user, PERMISSIONS['profiles.view']),
       isActive: (path) => path.startsWith("/admin/companies"),
+    },
+    // ContractIQ: contract terms, key dates and renewal reminders
+    {
+      to: "/admin/contracts",
+      label: "ContractIQ",
+      icon: ScrollText,
+      visible: canContracts,
+      isActive: (path) => path.startsWith("/admin/contracts"),
+      badge: contractAlerts,
+      ariaLabel: contractAlerts > 0 ? `ContractIQ, ${contractAlerts} new reminders` : "ContractIQ",
     },
     {
       title: "Documents",

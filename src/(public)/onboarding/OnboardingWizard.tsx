@@ -1,3 +1,4 @@
+import { downloadOnboardingDocument } from "@/lib/api/onboardingFiles";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -174,7 +175,11 @@ export default function OnboardingWizard() {
     try {
       const res: any = await post("ONBOARDING_DOCUMENTS", formData);
       if (res) {
-        setUploadedDocs((prev) => [...prev, res]);
+        // the new file replaces a rejected one of the same type
+        setUploadedDocs((prev) => [
+          ...prev.map((d) => (d.document_type === docType && d.verification_status === "REJECTED" ? { ...d, verification_status: "SUPERSEDED" } : d)),
+          res,
+        ]);
         toast.success("Document uploaded", { id: toastId });
       }
     } catch (err: any) {
@@ -247,6 +252,12 @@ export default function OnboardingWizard() {
   }
 
   const isLocked = onboardingState === "SUBMITTED" || onboardingState === "UNDER_REVIEW";
+  const currentDocs = uploadedDocs.filter((d) => d.verification_status !== "SUPERSEDED");
+  const latestOfType = (slug: string) =>
+    currentDocs
+      .filter((d) => d.document_type === slug)
+      .sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")))
+      .pop();
   const badge = onboardingStateBadge(onboardingState);
   const current = STEPS[step - 1];
 
@@ -355,7 +366,9 @@ export default function OnboardingWizard() {
               {step === 3 && (
                 <ul className="divide-y divide-line">
                   {allowedDocTypesList.map((docType) => {
-                    const uploaded = uploadedDocs.find((d) => d.document_type === docType.slug);
+                    const uploaded = latestOfType(docType.slug);
+                    const rejected = uploaded?.verification_status === "REJECTED";
+                    const canUpload = !isLocked && (!uploaded || rejected);
                     return (
                       <li key={docType.slug} className="flex flex-col items-start justify-between gap-3 py-3 sm:flex-row sm:items-center">
                         <div className="flex min-w-0 items-center gap-3">
@@ -369,37 +382,45 @@ export default function OnboardingWizard() {
                                 Uploaded
                                 {uploaded.verification_status && <StatusBadge status={uploaded.verification_status} />}
                               </p>
-                            ) : (
-                              <p className="mt-0.5 text-xs text-text-muted">Not uploaded yet</p>
+                            ) : null}
+                            {rejected && (
+                              <p className="mt-1 break-words text-xs text-risk">
+                                {uploaded.rejection_reason ? `Not accepted: ${uploaded.rejection_reason}. ` : "Not accepted. "}Upload a new file.
+                              </p>
                             )}
+                            {!uploaded && <p className="mt-0.5 text-xs text-text-muted">Not uploaded yet</p>}
                           </div>
                         </div>
 
-                        {!uploaded && !isLocked ? (
-                          <Button asChild variant="secondary" size="sm">
-                            <label className="cursor-pointer focus-within:ring-2 focus-within:ring-focus">
-                              <FileUp /> Upload file
-                              <input
-                                type="file"
-                                accept=".pdf,image/png,image/jpeg"
-                                onChange={(e) => handleDocumentUpload(docType.slug, e)}
-                                className="sr-only"
-                                aria-label={`Upload ${docType.label}`}
-                              />
-                            </label>
-                          </Button>
-                        ) : (
-                          uploaded && (
-                            <a
-                              href={`/api/v1/onboarding/documents/download?bucket=${uploaded.tenant_id}&object=${encodeURIComponent(uploaded.file_path)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                        <div className="flex flex-wrap items-center gap-3">
+                          {uploaded && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadOnboardingDocument("company", uploaded.tenant_id, uploaded.file_path).catch((e) =>
+                                  toast.error(e instanceof Error ? e.message : "Could not download the document")
+                                )
+                              }
                               className="text-sm font-semibold text-signal-text hover:underline"
                             >
                               View
-                            </a>
-                          )
-                        )}
+                            </button>
+                          )}
+                          {canUpload && (
+                            <Button asChild variant="secondary" size="sm">
+                              <label className="cursor-pointer focus-within:ring-2 focus-within:ring-focus">
+                                <FileUp /> {uploaded ? "Upload a new file" : "Upload file"}
+                                <input
+                                  type="file"
+                                  accept=".pdf,image/png,image/jpeg"
+                                  onChange={(e) => handleDocumentUpload(docType.slug, e)}
+                                  className="sr-only"
+                                  aria-label={`Upload ${docType.label}`}
+                                />
+                              </label>
+                            </Button>
+                          )}
+                        </div>
                       </li>
                     );
                   })}
@@ -414,7 +435,7 @@ export default function OnboardingWizard() {
                     <ReviewItem label="Commercial lead" value={commercialLead || "Not provided"} />
                     <ReviewItem label="PACRA registration number" value={registrationNumber || "Not provided"} mono={Boolean(registrationNumber)} />
                     <ReviewItem label="Sales team size" value={`${salesTeamSize} reps`} />
-                    <ReviewItem label="Uploaded documents" value={`${uploadedDocs.length} ${uploadedDocs.length === 1 ? "file" : "files"}`} />
+                    <ReviewItem label="Uploaded documents" value={`${currentDocs.length} ${currentDocs.length === 1 ? "file" : "files"}`} />
                   </dl>
 
                   {onboardingState === "INFO_REQUESTED" && (

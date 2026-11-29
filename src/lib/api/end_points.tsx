@@ -163,8 +163,21 @@ export const API: Record<string, string> = {
   PROFILES_COMPANY_DEALS: "profiles/companies/:id/deals",
   PROFILES_COMPANY_CONTRACTS: "profiles/companies/:id/contracts",
   PROFILES_COMPANY_DOCUMENTS: "profiles/companies/:id/documents",
+  // ContractIQ
+  CONTRACTS_META: "contracts/meta",
+  CONTRACTS: "contracts",
+  CONTRACT: "contracts/:id",
+  CONTRACT_REREAD: "contracts/:id/reread",
+  CONTRACT_TERMS: "contracts/:id/terms",
+  CONTRACT_TERM: "contracts/:id/terms/:termId",
+  CONTRACT_TERM_CONFIRM: "contracts/:id/terms/:termId/confirm",
+  CONTRACT_TERM_REJECT: "contracts/:id/terms/:termId/reject",
+  CONTRACT_ALERTS: "contracts/alerts",
+  CONTRACT_ALERT_READ: "contracts/alerts/:alertId/read",
   PROFILES_COMPANY_DOCUMENT: "profiles/companies/:id/documents/:doc_id",
   PROFILES_MERGES: "profiles/merges",
+  PROFILES_DUPLICATES: "profiles/duplicates",
+  PROFILES_DUPLICATE_RESOLVE: "profiles/duplicates/:id/resolve",
   PROFILES_MERGE_UNDO: "profiles/merges/:id/undo",
 
   // CaptureIQ: getting leads into 360IQ

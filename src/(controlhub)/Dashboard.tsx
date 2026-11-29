@@ -1,3 +1,4 @@
+import { downloadOnboardingDocument } from "@/lib/api/onboardingFiles";
 import React, { useEffect, useState } from "react";
 import {
   Building2,
@@ -45,6 +46,7 @@ const STATE_TONES: Record<string, Tone> = {
 const DOC_TONES: Record<string, Tone> = {
   VERIFIED: "positive",
   REJECTED: "risk",
+  SUPERSEDED: "neutral",
 };
 
 const sentenceCase = (value: string) => {
@@ -427,18 +429,21 @@ export default function ControlHubDashboard() {
                           <div className="flex flex-wrap items-center gap-2 min-w-0">
                             <FileText size={16} className="text-text-muted" />
                             <span className="font-semibold text-text-primary text-xs">{doc.document_type.replace(/_/g, " ")}</span>
-                            <StatusBadge tone={DOC_TONES[doc.verification_status] ?? "caution"} label={sentenceCase(doc.verification_status)} />
+                            <StatusBadge tone={DOC_TONES[doc.verification_status] ?? "caution"} label={doc.verification_status === "SUPERSEDED" ? "Replaced" : sentenceCase(doc.verification_status)} />
                           </div>
 
                           <div className="flex items-center gap-1">
-                            <Button asChild size="sm" variant="ghost">
-                              <a
-                                href={`/api/v1/controlhub/admin/onboarding/documents/download?bucket=${selectedRequest.tenant_id}&object=${encodeURIComponent(doc.file_path)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                View file
-                              </a>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                downloadOnboardingDocument("controlhub", selectedRequest.tenant_id, doc.file_path).catch((e) =>
+                                  toast.error(e instanceof Error ? e.message : "Could not download the document")
+                                )
+                              }
+                            >
+                              View file
                             </Button>
                             {doc.verification_status !== "VERIFIED" && (
                               <Button

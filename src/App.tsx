@@ -35,6 +35,7 @@ import DepartmentDetailPage from './(admin)/admin/DepartmentDetailPage';
 import { AccountsList } from './(admin)/admin/accounts/AccountsList';
 import { AccountDetail } from './(admin)/admin/accounts/AccountDetail';
 import { PeopleList } from './(admin)/admin/profiles/PeopleList';
+import { PossibleDuplicates } from './(admin)/admin/profiles/PossibleDuplicates';
 import { PersonDetail } from './(admin)/admin/profiles/PersonDetail';
 import { CompaniesList } from './(admin)/admin/profiles/CompaniesList';
 import { CompanyDetail } from './(admin)/admin/profiles/CompanyDetail';
@@ -43,6 +44,8 @@ import { Inbox as LeadInbox } from './(admin)/admin/captures/Inbox';
 import { CaptureReview } from './(admin)/admin/captures/CaptureReview';
 import { ProposalInbox } from './(admin)/admin/proposals/ProposalInbox';
 import { ProposalReview } from './(admin)/admin/proposals/ProposalReview';
+import { ContractsList } from './(admin)/admin/contracts/ContractsList';
+import { ContractDetail } from './(admin)/admin/contracts/ContractDetail';
 // RBAC — Roles & Maker-Checker Pages
 import RolesManagement from './(admin)/admin/RolesManagement';
 import MakerCheckerPage from './(admin)/admin/MakerCheckerPage';
@@ -104,6 +107,7 @@ function App() {
           <Route path="accounts" element={<AccountsList />} />
           <Route path="accounts/:id" element={<AccountDetail />} />
           <Route path="people" element={<PeopleList />} />
+          <Route path="duplicates" element={<PossibleDuplicates />} />
           <Route path="people/:id" element={<PersonDetail />} />
           <Route path="companies" element={<CompaniesList />} />
           <Route path="companies/:id" element={<CompanyDetail />} />
@@ -112,6 +116,8 @@ function App() {
           <Route path="capture/:id" element={<CaptureReview />} />
           <Route path="proposals" element={<ProposalInbox />} />
           <Route path="proposals/:id" element={<ProposalReview />} />
+          <Route path="contracts" element={<ContractsList />} />
+          <Route path="contracts/:id" element={<ContractDetail />} />
           <Route path="documents" element={<DocumentsV2 />} />
           {/* <Route path="documents-premium" element={<DocumentsPremium />} /> */}
           <Route path="documents/:id" element={<DocumentDetail />} />

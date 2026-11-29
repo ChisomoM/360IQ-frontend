@@ -42,12 +42,13 @@ export function MatchChoice({
   const [survivor, setSurvivor] = useState<string>("");
   const noun = entity === "person" ? "person" : "company";
   const base = entity === "person" ? "/admin/people" : "/admin/companies";
-  if (!match || match.candidates.length === 0) return null;
-  const strong = match.level === "STRONG";
-  const top = match.candidates.slice(0, 2);
+  // shown even with no candidates, so the person always sees where the capture goes and can search
+  const candidates = match?.candidates ?? [];
+  const strong = match?.level === "STRONG";
+  const top = candidates.slice(0, 2);
   const target =
     choice.action === "link"
-      ? (match.candidates.find((c) => c.id === choice.id)?.name ?? found?.find((f) => f.id === choice.id)?.name ?? "the record you picked")
+      ? (candidates.find((c) => c.id === choice.id)?.name ?? found?.find((f) => f.id === choice.id)?.name ?? "the record you picked")
       : choice.action === "create"
         ? `a new ${noun}`
         : choice.action === "skip"
@@ -101,7 +102,7 @@ export function MatchChoice({
         <span>{strong ? `This ${noun} is already in 360IQ.` : `This ${noun} may already be in 360IQ.`} Choose what to do.</span>
       </div>
       <ul className="space-y-2">
-        {match.candidates.map((c) => {
+        {candidates.map((c) => {
           const selected = choice.action === "link" && choice.id === c.id;
           return (
             <li key={c.id}>

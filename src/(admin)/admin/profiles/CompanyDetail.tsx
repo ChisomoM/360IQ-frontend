@@ -14,6 +14,9 @@ import { SectionBody } from "@/components/shared/SectionBody";
 import { SectionCard } from "@/components/shared/SectionCard";
 import { TableSkeleton } from "@/components/shared/TableSkeleton";
 import { fetchData } from "@/lib/api/crud";
+import { CompanyContracts } from "@/components/contracts/CompanyContracts";
+import { useAuth } from "@/lib/context/useAuth";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import {
   confirmFieldValue,
   getCompany,
@@ -49,6 +52,7 @@ export function CompanyDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const meta = useProfileMeta();
+  const { user } = useAuth();
   const [company, setCompany] = useState<Company | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("overview");
@@ -110,6 +114,7 @@ export function CompanyDetail() {
   }
 
   const can = meta?.permissions;
+  const canViewContracts = hasPermission(user, PERMISSIONS["contracts.view"]);
   const canManage = Boolean(can?.manage);
   const masked = company.sensitive_masked;
 
@@ -176,7 +181,7 @@ export function CompanyDetail() {
           {tab === "timeline" &&<Timeline entity="company" id={company.id} canManage={canManage} kinds={meta?.interaction_kinds ?? ["NOTE"]} reloadKey={reload} />}
           {tab === "signals" && <SignalsPanel entity="company" id={company.id} />}
           {tab === "deals" && <PlaceholderTab kind="deals" companyId={company.id} />}
-          {tab === "contracts" && <PlaceholderTab kind="contracts" companyId={company.id} />}
+          {tab === "contracts" && <CompanyContracts companyId={company.id} companyName={company.name} canView={canViewContracts} />}
           {tab === "documents" && <DocumentsTab companyId={company.id} canRead={Boolean(can?.documents_read)} canManage={canManage} />}
           {tab === "valueiq" && (
             <SectionCard padded={false}>

@@ -370,8 +370,8 @@ export function CaptureReview() {
   // layout only: what goes in which column
   const hasCaptured = Boolean(!view.masked && (image || view.text || view.transcript.length > 0));
   const showValues = view.fields.length > 0 || manual.length > 0 || open;
-  const hasMatches = editable && ((view.person_match?.candidates.length ?? 0) > 0 || (view.company_match?.candidates.length ?? 0) > 0);
-  const twoColumns = showValues && (hasCaptured || hasMatches);
+  const showMatches = editable;
+  const twoColumns = showValues && (hasCaptured || showMatches);
   const showAiCard = view.fields.length > 0 || view.status !== "AI_FAILED" || view.dropped > 0 || view.withheld;
   const showManualCard = manual.length > 0 || editable || view.status === "AI_FAILED";
 
@@ -588,7 +588,7 @@ export function CaptureReview() {
           )}
 
           {/* duplicates */}
-          {hasMatches && (
+          {showMatches && (
             <SectionCard title="Already in 360IQ?" className={cn(twoColumns && "lg:col-start-2", twoColumns && (hasCaptured ? "lg:row-start-2" : "lg:row-start-1"))}>
               <div className="space-y-3">
                 <MatchChoice entity="company" match={view.company_match} choice={company} onChange={choose(setCompany)} attention={attention && needsCompanyChoice} canMerge={Boolean(meta?.permissions.merge)} onMerged={() => void load().then((v) => v && init(v))} />
