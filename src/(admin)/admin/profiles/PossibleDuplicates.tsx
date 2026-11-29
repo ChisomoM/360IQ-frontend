@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { PageTransition } from "@/components/PageTransition";
 import { Button } from "@/components/ui/button";
-import { Panel } from "@/components/profiles/ui";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { listPossibleDuplicates, resolvePossibleDuplicate, type PossibleDuplicate } from "@/lib/api/profiles";
 
 const REASON: Record<string, string> = {
@@ -49,15 +50,14 @@ export function PossibleDuplicates() {
 
   return (
     <PageTransition>
-      <div className="w-full min-w-0 space-y-4">
-        <h1 className="font-display text-display-xs font-bold text-text-primary">Possible duplicates</h1>
-        <p className="text-sm text-text-secondary">These records share a contact detail with an existing one. Decide whether they are the same.</p>
+      <div className="flex w-full min-w-0 flex-col gap-5">
+        <PageHeader title="Possible duplicates" description="These records share a contact detail with an existing one. Decide whether they are the same." />
         {items === null && <Loader2 className="h-5 w-5 animate-spin" />}
-        {items && items.length === 0 && <Panel title="Nothing to review">No possible duplicates are waiting.</Panel>}
+        {items && items.length === 0 && <SectionCard title="Nothing to review">No possible duplicates are waiting.</SectionCard>}
         {items?.map((d) => {
           const base = d.entity_type === "PERSON" ? "/admin/people" : "/admin/companies";
           return (
-            <Panel key={d.id} title={`${d.record_name} and ${d.other_name}`}>
+            <SectionCard key={d.id} title={`${d.record_name} and ${d.other_name}`}>
               <p className="text-sm text-text-secondary">They have {REASON[d.reason] ?? "a contact detail"} in common.</p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                 <Link className="text-signal-text underline" to={`${base}/${d.record_id}`}>
@@ -78,7 +78,7 @@ export function PossibleDuplicates() {
                   They are different
                 </Button>
               </div>
-            </Panel>
+            </SectionCard>
           );
         })}
       </div>
