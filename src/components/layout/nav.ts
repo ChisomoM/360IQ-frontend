@@ -46,6 +46,8 @@ const PAGE_TITLES: [RegExp, string][] = [
   [/^\/admin\/people$/, 'People'],
   [/^\/admin\/people\/[^/]+$/, 'Person'],
   [/^\/admin\/duplicates$/, 'Possible duplicates'],
+  [/^\/admin\/contracts$/, 'ContractIQ'],
+  [/^\/admin\/contracts\/[^/]+$/, 'Contract'],
   [/^\/admin\/companies$/, 'Companies'],
   [/^\/admin\/companies\/[^/]+$/, 'Company'],
   [/^\/admin\/documents$/, 'Documents'],

@@ -27,6 +27,10 @@ export const PERMISSIONS = {
   'capture.create': 'capture.create',
   'capture.review': 'capture.review',
 
+  // ContractIQ (contract terms, key dates, renewal alerts)
+  'contracts.view': 'contracts.view',
+  'contracts.manage': 'contracts.manage',
+
   // Documents Management
   'documents.read': 'documents.read',
   'documents.create': 'documents.create',
