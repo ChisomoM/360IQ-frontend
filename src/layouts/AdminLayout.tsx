@@ -153,7 +153,7 @@ export default function AdminLayout() {
       label: "People",
       icon: Users,
       visible: hasPermission(user, PERMISSIONS['profiles.view']),
-      isActive: (path) => path.startsWith("/admin/people"),
+      isActive: (path) => path.startsWith("/admin/people") || path === "/admin/duplicates",
     },
     {
       to: "/admin/companies",

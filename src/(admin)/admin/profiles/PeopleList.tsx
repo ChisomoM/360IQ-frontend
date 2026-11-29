@@ -61,6 +61,9 @@ export function PeopleList() {
     void load();
   }, [load]);
 
+  const canReviewDuplicates = Boolean(meta?.permissions.merge && meta?.permissions.view_sensitive);
+  const canManage = Boolean(meta?.permissions.manage);
+
   return (
     <PageTransition>
       <div className="flex w-full min-w-0 flex-col gap-5">
@@ -68,18 +71,20 @@ export function PeopleList() {
           title="People"
           description="Everyone you know across your companies, with where each detail came from."
           actions={
-            <>
-              {meta?.permissions.merge && meta?.permissions.view_sensitive && (
-                <Button variant="outline" asChild>
-                  <Link to="/admin/duplicates">Possible duplicates</Link>
-                </Button>
-              )}
-              {meta?.permissions.manage && (
-                <Button onClick={() => setAdding(true)}>
-                  <Plus /> Add person
-                </Button>
-              )}
-            </>
+            canReviewDuplicates || canManage ? (
+              <>
+                {canReviewDuplicates && (
+                  <Button variant="outline" asChild>
+                    <Link to="/admin/duplicates">Possible duplicates</Link>
+                  </Button>
+                )}
+                {canManage && (
+                  <Button onClick={() => setAdding(true)}>
+                    <Plus /> Add person
+                  </Button>
+                )}
+              </>
+            ) : undefined
           }
         />
 

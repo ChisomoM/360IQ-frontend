@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "@/components/icons";
 import { PageTransition } from "@/components/PageTransition";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -51,7 +51,13 @@ export function PossibleDuplicates() {
   return (
     <PageTransition>
       <div className="flex w-full min-w-0 flex-col gap-5">
-        <PageHeader title="Possible duplicates" description="These records share a contact detail with an existing one. Decide whether they are the same." />
+        <PageHeader
+          crumb={
+            <Link to="/admin/people" className="inline-flex items-center gap-1 font-medium text-signal-text hover:underline">
+              <ArrowLeft size={14} /> People
+            </Link>
+          }
+          title="Possible duplicates" description="These records share a contact detail with an existing one. Decide whether they are the same." />
         {items === null && <Loader2 className="h-5 w-5 animate-spin" />}
         {items && items.length === 0 && <SectionCard title="Nothing to review">No possible duplicates are waiting.</SectionCard>}
         {items?.map((d) => {
