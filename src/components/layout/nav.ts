@@ -41,6 +41,8 @@ const PAGE_TITLES: [RegExp, string][] = [
   [/^\/admin\/capture$/, 'Add lead'],
   [/^\/admin\/capture\/inbox$/, 'Lead inbox'],
   [/^\/admin\/capture\/[^/]+$/, 'Review lead'],
+  [/^\/admin\/proposals$/, 'AI suggestions'],
+  [/^\/admin\/proposals\/[^/]+$/, 'Review suggestion'],
   [/^\/admin\/accounts$/, 'Accounts'],
   [/^\/admin\/accounts\/[^/]+$/, 'Account'],
   [/^\/admin\/people$/, 'People'],

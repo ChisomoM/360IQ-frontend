@@ -46,6 +46,28 @@ export function Inbox() {
     notifyInboxChanged();
   }, [load]);
 
+  // Captures are read in the background: refresh quietly while any row is still being read.
+  const reading = items.some((c) => c.status === "PROCESSING");
+  useEffect(() => {
+    if (!reading) return;
+    let stale = false; // the tab or page changed while a refresh was on its way
+    const t = setInterval(async () => {
+      try {
+        const r = await listCaptures({ status: filter, page });
+        if (stale) return;
+        setItems(r.items);
+        setTotal(r.total);
+        if (!r.items.some((c) => c.status === "PROCESSING")) notifyInboxChanged();
+      } catch {
+        // the next tick tries again
+      }
+    }, 5000);
+    return () => {
+      stale = true;
+      clearInterval(t);
+    };
+  }, [reading, filter, page]);
+
   return (
     <PageTransition>
       <div className="flex w-full min-w-0 flex-col gap-5">

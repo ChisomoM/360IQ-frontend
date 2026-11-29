@@ -183,6 +183,12 @@ export const API: Record<string, string> = {
   CAPTURE_RETRY: "captures/:id/retry",
   CAPTURE_CONFIRM: "captures/:id/confirm",
   CAPTURE_REJECT: "captures/:id/reject",
+
+  // Review inbox for AI proposals
+  PROPOSALS: "proposals",
+  PROPOSAL: "proposals/:id",
+  PROPOSAL_APPROVE: "proposals/:id/approve",
+  PROPOSAL_DENY: "proposals/:id/deny",
 };
 
 export const getRoute = (val: string): string => {

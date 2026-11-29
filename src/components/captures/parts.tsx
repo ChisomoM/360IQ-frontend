@@ -64,6 +64,12 @@ export function aiErrorText(code: string): string {
       return "The stored file could not be found. Finish this capture by hand.";
     case "interrupted":
       return "Reading was interrupted. Your capture is saved: try again.";
+    case "refused":
+      return "The AI declined to read this.";
+    case "transcription_unavailable":
+      return "Voice transcription is not available right now.";
+    case "too_large":
+      return "The recording is too long to transcribe.";
     default:
       return "The AI could not read this capture. It is saved: try again, or finish it by hand.";
   }

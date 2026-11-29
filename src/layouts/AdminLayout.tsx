@@ -23,6 +23,7 @@ import {
   UserPlus,
   Inbox,
   Loader2,
+  Sparkles,
 } from "@/components/icons"
 import { AIChatSidebar } from "@/components/ai/AIChatSidebar"
 import { AppShell } from "@/components/layout/AppShell"
@@ -139,6 +140,14 @@ export default function AdminLayout() {
       isActive: (path) => path.startsWith("/admin/capture/") && path !== "/admin/capture",
       badge: inboxCount,
       ariaLabel: inboxLabel,
+    },
+    // Review inbox for AI proposals
+    {
+      to: "/admin/proposals",
+      label: "AI suggestions",
+      icon: Sparkles,
+      visible: hasPermission(user, PERMISSIONS['documents.read']),
+      isActive: (path) => path.startsWith("/admin/proposals"),
     },
     // CRM
     {

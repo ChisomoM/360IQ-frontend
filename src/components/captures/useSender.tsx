@@ -92,7 +92,7 @@ export function SendStatus({ sender }: { sender: ReturnType<typeof useSender> })
   if (sender.busy) {
     return (
       <p className="flex items-center gap-2 text-sm text-text-secondary" role="status">
-        <Loader2 size={16} className="animate-spin" /> Sending and reading. This can take up to a minute.
+        <Loader2 size={16} className="animate-spin" /> Sending…
       </p>
     );
   }

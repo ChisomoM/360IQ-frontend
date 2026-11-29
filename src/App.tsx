@@ -41,6 +41,8 @@ import { CompanyDetail } from './(admin)/admin/profiles/CompanyDetail';
 import { AddLead } from './(admin)/admin/captures/AddLead';
 import { Inbox as LeadInbox } from './(admin)/admin/captures/Inbox';
 import { CaptureReview } from './(admin)/admin/captures/CaptureReview';
+import { ProposalInbox } from './(admin)/admin/proposals/ProposalInbox';
+import { ProposalReview } from './(admin)/admin/proposals/ProposalReview';
 // RBAC — Roles & Maker-Checker Pages
 import RolesManagement from './(admin)/admin/RolesManagement';
 import MakerCheckerPage from './(admin)/admin/MakerCheckerPage';
@@ -108,6 +110,8 @@ function App() {
           <Route path="capture" element={<AddLead />} />
           <Route path="capture/inbox" element={<LeadInbox />} />
           <Route path="capture/:id" element={<CaptureReview />} />
+          <Route path="proposals" element={<ProposalInbox />} />
+          <Route path="proposals/:id" element={<ProposalReview />} />
           <Route path="documents" element={<DocumentsV2 />} />
           {/* <Route path="documents-premium" element={<DocumentsPremium />} /> */}
           <Route path="documents/:id" element={<DocumentDetail />} />
