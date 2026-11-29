@@ -18,7 +18,7 @@ function NextDate({ c }: { c: Contract }) {
   return (
     <span className="block">
       <span className="block text-xs text-text-muted">{NEXT_LABEL[c.next_key_kind] ?? "Next"}</span>
-      <span className="font-mono font-semibold text-text-primary">{fmtDay(c.next_key_date)}</span>{" "}
+      <span className="whitespace-nowrap font-mono font-semibold text-text-primary">{fmtDay(c.next_key_date)}</span>{" "}
       <span className="text-xs text-text-secondary">{relDays(c.next_key_date)}</span>
     </span>
   );
@@ -37,7 +37,7 @@ function ToCheck({ c }: { c: Contract }) {
 export function ContractTable({ contracts, showCompany = true }: { contracts: Contract[]; showCompany?: boolean }) {
   return (
     <>
-      <ul className="divide-y divide-line md:hidden">
+      <ul className="divide-y divide-line xl:hidden">
         {contracts.map((c) => (
           <li key={c.id}>
             <Link to={`/admin/contracts/${c.id}`} className="flex min-w-0 items-start gap-3 px-4 py-4 hover:bg-surface-2 focus-visible:bg-surface-2">
@@ -57,14 +57,14 @@ export function ContractTable({ contracts, showCompany = true }: { contracts: Co
           </li>
         ))}
       </ul>
-      <div className="hidden md:block">
+      <div className="hidden xl:block">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Contract</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Next key date</TableHead>
-              <TableHead>Notice deadline</TableHead>
+              <TableHead className="whitespace-nowrap">Next key date</TableHead>
+              <TableHead className="whitespace-nowrap">Notice deadline</TableHead>
               <TableHead>Ends</TableHead>
               <TableHead className="text-right">Value</TableHead>
             </TableRow>
@@ -90,9 +90,9 @@ export function ContractTable({ contracts, showCompany = true }: { contracts: Co
                 <TableCell>
                   <NextDate c={c} />
                 </TableCell>
-                <TableCell className="font-mono">{c.notice_deadline ? fmtDay(c.notice_deadline) : <span className="font-sans text-text-muted">Not known</span>}</TableCell>
-                <TableCell className="font-mono">{c.end_date ? fmtDay(c.end_date) : <span className="font-sans text-text-muted">Not known</span>}</TableCell>
-                <TableCell className="text-right font-mono">{c.contract_value ? fmtAmount(c.contract_value) : <span className="font-sans text-text-muted">–</span>}</TableCell>
+                <TableCell className="whitespace-nowrap font-mono">{c.notice_deadline ? fmtDay(c.notice_deadline) : <span className="font-sans text-text-muted">Not known</span>}</TableCell>
+                <TableCell className="whitespace-nowrap font-mono">{c.end_date ? fmtDay(c.end_date) : <span className="font-sans text-text-muted">Not known</span>}</TableCell>
+                <TableCell className="whitespace-nowrap text-right font-mono">{c.contract_value ? fmtAmount(c.contract_value) : <span className="font-sans text-text-muted">–</span>}</TableCell>
               </TableRow>
             ))}
           </TableBody>

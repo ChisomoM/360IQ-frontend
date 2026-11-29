@@ -78,7 +78,7 @@ function KeyDate({ label, value, sub, emphasis, note }: { label: string; value: 
     <div className={cn("min-w-0 rounded-md p-3", emphasis ? "bg-caution-tint" : "bg-surface-2")}>
       <dt className={cn("text-xs font-semibold", emphasis ? "text-caution" : "text-text-muted")}>{label}</dt>
       <dd className="mt-1">
-        <span className={cn("font-mono text-base font-semibold", value ? "text-text-primary" : "text-text-muted")}>{value ? fmtDay(value) : "Not known"}</span>
+        {value ? <span className="font-mono text-base font-semibold text-text-primary">{fmtDay(value)}</span> : <span className="text-sm text-text-muted">Not known</span>}
         {value && sub && <span className="ml-2 text-xs text-text-secondary">{sub}</span>}
         {note && <span className="mt-0.5 block text-xs text-text-muted">{note}</span>}
       </dd>
@@ -106,11 +106,13 @@ function KeyDatesCard({ c }: { c: Contract }) {
           <KeyDate label="Start date" value={c.start_date} />
           <div className="min-w-0 rounded-md bg-surface-2 p-3">
             <dt className="text-xs font-semibold text-text-muted">Renewal</dt>
-            <dd className="mt-1 text-sm font-semibold text-text-primary">{c.renewal_type ? RENEWAL_LABEL[c.renewal_type] : "Not known"}</dd>
+            <dd className={cn("mt-1 text-sm", c.renewal_type ? "font-semibold text-text-primary" : "text-text-muted")}>{c.renewal_type ? RENEWAL_LABEL[c.renewal_type] : "Not known"}</dd>
           </div>
           <div className="min-w-0 rounded-md bg-surface-2 p-3">
             <dt className="text-xs font-semibold text-text-muted">Contract value</dt>
-            <dd className="mt-1 break-words font-mono text-sm font-semibold text-text-primary">{c.contract_value ? fmtAmount(c.contract_value) : "Not known"}</dd>
+            <dd className="mt-1 break-words text-sm">
+              {c.contract_value ? <span className="font-mono font-semibold text-text-primary">{fmtAmount(c.contract_value)}</span> : <span className="text-text-muted">Not known</span>}
+            </dd>
           </div>
         </dl>
       </div>
@@ -237,7 +239,15 @@ function DetailsCard({ c, canManage, onSaved }: { c: Contract; canManage: boolea
           <div>
             <dt className="text-xs font-semibold text-text-muted">Read</dt>
             <dd>
-              {c.read_method === "SCAN" ? "From scanned pages" : c.read_method === "TEXT" ? "From the file's text" : c.read_method === "MANUAL" ? "Entered by hand" : "Not yet"}
+              {c.read_method === "SCAN"
+                ? "From scanned pages"
+                : c.read_method === "TEXT"
+                  ? "From the file's text"
+                  : c.read_method === "MANUAL"
+                    ? "Not read by AI; terms are entered by hand"
+                    : c.stage === "FAILED"
+                      ? "Could not be read"
+                      : "Not yet"}
               {c.page_count > 0 && `, ${c.page_count} ${c.page_count === 1 ? "page" : "pages"}`}
               {c.read_finished_at && `, ${fmtDay(c.read_finished_at.slice(0, 10))}`}
             </dd>

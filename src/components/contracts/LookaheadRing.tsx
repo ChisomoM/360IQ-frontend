@@ -50,7 +50,10 @@ export function LookaheadRing({
     return [c + rad * Math.cos(a), c + rad * Math.sin(a)];
   };
 
-  const left = daysUntil(end);
+  // the centre counts down to the notice deadline while it is ahead, then to the end date
+  const noticeLeft = daysUntil(notice);
+  const toNotice = noticeLeft !== null && noticeLeft >= 0;
+  const left = toNotice ? noticeLeft : daysUntil(end);
   const label = known
     ? `Contract term from ${fmtDay(start)} to ${fmtDay(end)}. ${Math.round(elapsed * 100)}% has passed.${n ? ` Notice deadline ${fmtDay(notice)}.` : ""}`
     : "Contract term: dates not known yet.";
@@ -89,7 +92,7 @@ export function LookaheadRing({
             {known && left !== null ? (left >= 0 ? left : 0) : "–"}
           </text>
           <text x={c} y={c + size / 9} textAnchor="middle" className="fill-text-secondary" style={{ fontSize: size / 14 }}>
-            {known ? (left !== null && left >= 0 ? "days to the end" : "days left") : "dates needed"}
+            {known ? (toNotice ? "days to notice" : left !== null && left >= 0 ? "days to the end" : "days left") : "dates needed"}
           </text>
         </>
       )}
