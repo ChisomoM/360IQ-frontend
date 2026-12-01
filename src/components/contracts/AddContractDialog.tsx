@@ -8,6 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EntityPicker } from "@/components/profiles/EntityPicker";
 import { Field, FormError } from "@/components/profiles/formParts";
 import { createContract, notifyContractsChanged, uploadContractDocument } from "@/lib/api/contracts";
+import { listCompanyDocuments } from "@/lib/api/profiles";
+import { DealPicker, type PickedDeal } from "@/components/deals/DealPicker";
+import type { LinkedDocument } from "@/types/profile";
 import type { Ref } from "@/types/contract";
 
 const ACCEPT = ".pdf,.docx,.txt,image/jpeg,image/png";
@@ -18,23 +21,30 @@ const MAX_SCAN_BYTES = 15 * 1024 * 1024;
  * Adds a contract: the file goes through the existing document upload, then the
  * contract layer links it to a company, its signers and a deal. If the second
  * step fails the document is kept, and only that step is tried again.
+ * A document already linked to the company can be used instead of a new file.
+ * `deal` fixes the deal (the "Add contract" step after a deal is won).
  */
 export function AddContractDialog({
   open,
   onOpenChange,
   company: fixedCompany,
+  deal: fixedDeal,
   onDone,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   company?: Ref;
+  deal?: PickedDeal;
   onDone: (contractId: string) => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState<Ref | null>(fixedCompany ?? null);
   const [signers, setSigners] = useState<Ref[]>([]);
-  const [dealId, setDealId] = useState("");
+  const [deal, setDeal] = useState<PickedDeal | null>(fixedDeal ?? null);
+  const [source, setSource] = useState<"upload" | "existing">("upload");
+  const [companyDocs, setCompanyDocs] = useState<LinkedDocument[] | null>(null);
+  const [existingDoc, setExistingDoc] = useState<LinkedDocument | null>(null);
   const [visibility, setVisibility] = useState<"restricted" | "public">("restricted");
   const [docId, setDocId] = useState<string | null>(null);
   const [busy, setBusy] = useState<"" | "upload" | "link">("");
@@ -51,9 +61,26 @@ export function AddContractDialog({
     setTitle("");
     setCompany(fixedCompany ?? null);
     setSigners([]);
-    setDealId("");
+    setDeal(fixedDeal ?? null);
+    setSource("upload");
+    setExistingDoc(null);
     setVisibility("restricted");
-  }, [open, fixedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, fixedId, fixedDeal?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the company's own documents, to use one of them instead of uploading
+  const companyId = company?.id ?? null;
+  useEffect(() => {
+    let alive = true;
+    setCompanyDocs(null);
+    setExistingDoc(null);
+    if (!open || !companyId) return;
+    listCompanyDocuments(companyId)
+      .then((d) => alive && setCompanyDocs(d))
+      .catch(() => alive && setCompanyDocs([]));
+    return () => {
+      alive = false;
+    };
+  }, [open, companyId]);
 
   const pickFile = (f: File | null) => {
     setError("");
@@ -71,13 +98,14 @@ export function AddContractDialog({
   };
 
   const save = async () => {
-    if (!file || !company || !title.trim()) return;
+    const usingExisting = source === "existing";
+    if ((!usingExisting && !file) || (usingExisting && !existingDoc) || !company || !title.trim()) return;
     setError("");
-    let id = docId;
+    let id = usingExisting ? existingDoc!.id : docId;
     try {
       if (!id) {
         setBusy("upload");
-        id = await uploadContractDocument(file, title.trim(), visibility);
+        id = await uploadContractDocument(file!, title.trim(), visibility);
         setDocId(id);
       }
       setBusy("link");
@@ -85,7 +113,7 @@ export function AddContractDialog({
         document_id: id,
         account_id: company.id,
         signer_ids: signers.map((s) => s.id),
-        deal_id: dealId.trim() || undefined,
+        deal_ref: deal?.id,
         title: title.trim(),
       });
       setDocId(null);
@@ -101,7 +129,7 @@ export function AddContractDialog({
     }
   };
 
-  const can = Boolean(file && company && title.trim()) && !busy;
+  const can = Boolean((source === "existing" ? existingDoc : file) && company && title.trim()) && !busy;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
@@ -113,6 +141,39 @@ export function AddContractDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          {companyDocs && companyDocs.length > 0 && (
+            <div className="inline-flex rounded-md border border-line p-0.5" role="group" aria-label="Where the contract file comes from">
+              <Button type="button" size="sm" variant={source === "upload" ? "soft" : "ghost"} aria-pressed={source === "upload"} onClick={() => setSource("upload")}>
+                Upload a file
+              </Button>
+              <Button type="button" size="sm" variant={source === "existing" ? "soft" : "ghost"} aria-pressed={source === "existing"} onClick={() => setSource("existing")}>
+                Use a company document
+              </Button>
+            </div>
+          )}
+          {source === "existing" ? (
+            <Field label="Company document" htmlFor="ac-doc" hint="A document already linked to this company. It keeps its own access rules.">
+              <Select
+                value={existingDoc?.id ?? ""}
+                onValueChange={(v) => {
+                  const d = companyDocs?.find((x) => x.id === v) ?? null;
+                  setExistingDoc(d);
+                  if (d && !title.trim()) setTitle(d.title);
+                }}
+              >
+                <SelectTrigger id="ac-doc">
+                  <SelectValue placeholder="Choose a document" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(companyDocs ?? []).map((d) => (
+                    <SelectItem key={d.id} value={d.id}>
+                      {d.title || d.file_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          ) : (
           <Field label="Contract file" htmlFor="ac-file" hint="PDF, Word or a photo of each page. Scanned PDFs are read too, up to 15 MB.">
             {file ? (
               <div className="flex items-center justify-between gap-2 rounded-md border border-line p-3 text-sm">
@@ -130,6 +191,7 @@ export function AddContractDialog({
               </Button>
             )}
           </Field>
+          )}
 
           <Field label="Title" htmlFor="ac-title">
             <Input id="ac-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="Services agreement 2026" />
@@ -140,7 +202,7 @@ export function AddContractDialog({
               <div className="flex items-center justify-between gap-2 rounded-md border border-line p-3 text-sm">
                 <span className="min-w-0 break-words font-semibold">{company.name}</span>
                 {!fixedCompany && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setCompany(null)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => (setCompany(null), setDeal(null))}>
                     Change
                   </Button>
                 )}
@@ -178,9 +240,16 @@ export function AddContractDialog({
           </Field>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Deal ID (optional)" htmlFor="ac-deal">
-              <Input id="ac-deal" value={dealId} onChange={(e) => setDealId(e.target.value)} maxLength={64} className="font-mono" placeholder="DEAL-1042" />
+            <Field label="Deal (optional)" htmlFor="ac-deal">
+              {fixedDeal ? (
+                <div className="rounded-md border border-line px-3 py-2 text-sm">
+                  <span className="font-mono">{fixedDeal.reference}</span> {fixedDeal.title}
+                </div>
+              ) : (
+                <DealPicker id="ac-deal" companyId={company?.id ?? null} value={deal} onChange={setDeal} />
+              )}
             </Field>
+            {source === "upload" && (
             <Field label="Who can open it" htmlFor="ac-vis">
               <Select value={visibility} onValueChange={(v) => setVisibility(v as "restricted" | "public")}>
                 <SelectTrigger id="ac-vis">
@@ -192,6 +261,7 @@ export function AddContractDialog({
                 </SelectContent>
               </Select>
             </Field>
+            )}
           </div>
           {error && <FormError>{error}</FormError>}
         </div>
