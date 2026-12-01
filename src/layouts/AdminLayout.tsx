@@ -223,7 +223,7 @@ export default function AdminLayout() {
     {
       title: "Financials",
       icon: Wallet,
-      visible: hasPermission(user, PERMISSIONS['payments.read']),
+      visible: false, // finance pages are not routed yet (see App.tsx); show with PERMISSIONS['finance.read'] once they are
       activePaths: ["/admin/finance"],
       items: [
         { to: "/admin/finance/dashboard", label: "Finance dashboard", icon: Wallet },
