@@ -31,6 +31,14 @@ export const PERMISSIONS = {
   'contracts.view': 'contracts.view',
   'contracts.manage': 'contracts.manage',
 
+  // Deals (the deal record, stages and gates)
+  'deals.view': 'deals.view',
+  'deals.manage': 'deals.manage',
+  'deals.view_value': 'deals.view_value',
+  'deals.view_all': 'deals.view_all',
+  'deals.override_gate': 'deals.override_gate',
+  'deals.configure': 'deals.configure',
+
   // Documents Management
   'documents.read': 'documents.read',
   'documents.create': 'documents.create',

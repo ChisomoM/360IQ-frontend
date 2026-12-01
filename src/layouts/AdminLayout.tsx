@@ -25,6 +25,7 @@ import {
   Loader2,
   Sparkles,
   ScrollText,
+  Handshake,
 } from "@/components/icons"
 import { AIChatSidebar } from "@/components/ai/AIChatSidebar"
 import { AppShell } from "@/components/layout/AppShell"
@@ -53,6 +54,7 @@ export default function AdminLayout() {
   const canReviewLeads = hasPermission(user, PERMISSIONS['capture.review'])
   const inboxCount = useInboxCount(canCapture || canReviewLeads)
   const canContracts = hasPermission(user, PERMISSIONS['contracts.view']) && hasPermission(user, PERMISSIONS['profiles.view'])
+  const canDeals = hasPermission(user, PERMISSIONS['deals.view']) && hasPermission(user, PERMISSIONS['profiles.view'])
   const contractAlerts = useContractAlertCount(canContracts)
   const [isChatOpen, setIsChatOpen] = useState(false)
   const [pendingAnalysisDoc, setPendingAnalysisDoc] = useState<Document | null>(null)
@@ -174,6 +176,14 @@ export default function AdminLayout() {
       icon: Briefcase,
       visible: hasPermission(user, PERMISSIONS['profiles.view']),
       isActive: (path) => path.startsWith("/admin/companies"),
+    },
+    // Deals: the deal record, its stages, board and history
+    {
+      to: "/admin/deals",
+      label: "Deals",
+      icon: Handshake,
+      visible: canDeals,
+      isActive: (path) => path.startsWith("/admin/deals"),
     },
     // ContractIQ: contract terms, key dates and renewal reminders
     {
