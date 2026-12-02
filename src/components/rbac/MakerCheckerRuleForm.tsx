@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import type { MakerCheckerRule } from '@/types/rbac';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,21 +17,11 @@ export interface MakerCheckerActionCode {
     description: string;
 }
 
-export interface MakerCheckerRule {
-    id?: string;
-    name: string;
-    resource?: string;
-    action?: string;
-    actionCode?: string;
-    requiredApprovals: number;
-    approverSlug: string;
-    isActive: boolean;
-}
-
 interface MakerCheckerRuleFormProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (data: Omit<MakerCheckerRule, 'id'>) => void;
+    /** Called after the rule is saved, so the page can reload its list. */
+    onSubmit: () => void;
     rule?: MakerCheckerRule;
     isSubmitting?: boolean;
 }
@@ -56,7 +47,7 @@ export function MakerCheckerRuleForm({
     const [actionCodes, setActionCodes] = useState<MakerCheckerActionCode[]>([]);
     const [isLoadingCodes, setIsLoadingCodes] = useState(false);
 
-    const isEditing = !!rule?.id;
+    const isEditing = rule?.id != null && rule.id !== '';
 
     // Fetch available action codes on mount
     useEffect(() => {
@@ -80,11 +71,11 @@ export function MakerCheckerRuleForm({
         if (rule) {
             setName(rule.name || '');
             // Handle both API format (resource + action split) and form format (actionCode)
-            const code = rule.actionCode || (rule.resource && rule.action ? `${rule.resource}.${rule.action}` : '');
+            const code = rule.action_code || (rule.resource && rule.action ? `${rule.resource}.${rule.action}` : '');
             setActionCode(code);
-            setRequiredApprovals(rule.requiredApprovals);
-            setApproverSlug(rule.approverSlug || 'admin');
-            setIsActive(rule.isActive);
+            setRequiredApprovals(rule.required_approvals);
+            setApproverSlug(rule.approver_slug || 'admin');
+            setIsActive(rule.is_active);
         } else {
             setName('');
             setActionCode('');
@@ -120,12 +111,12 @@ export function MakerCheckerRuleForm({
                 is_active: isActive 
             };
             if (isEditing) {
-                await update('MAKER_CHECKER_RULE_DETAIL', payload, { ruleId: rule!.id! });
+                await update('MAKER_CHECKER_RULE_DETAIL', payload, { ruleId: String(rule!.id) });
             } else {
                 await post('MAKER_CHECKER_RULES', payload);
             }
             toast.success(`Rule ${isEditing ? 'updated' : 'created'}`);
-            onSubmit(payload);
+            onSubmit();
             onClose();
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Failed to save rule');
