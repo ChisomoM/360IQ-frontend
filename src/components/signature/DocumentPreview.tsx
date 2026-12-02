@@ -54,6 +54,11 @@ export default function DocumentPreview({
     [signatureRequests],
   );
 
+  // Requests from the old signing system (read-only now). New requests are
+  // envelopes and show in the Signatures card, so the old counts and list only
+  // appear for documents that still have old requests.
+  const hasLegacyRequests = signatureRequests.length > 0;
+
   const signedCount = useMemo(
     () => signatureRequests.filter((request) => request.status === 'signed').length,
     [signatureRequests],
@@ -143,12 +148,16 @@ export default function DocumentPreview({
 
   return (
     <SectionCard
-      title="Preview and signatures"
+      title={hasLegacyRequests ? 'Preview and signatures' : 'Preview'}
       actions={
         <>
           <StatusBadge tone="neutral"><span className="font-mono">v{document.version}</span></StatusBadge>
-          <StatusBadge tone="neutral">{previewFields.length} field{previewFields.length === 1 ? '' : 's'}</StatusBadge>
-          <StatusBadge tone="neutral">{signedCount} of {signatureRequests.length} signed</StatusBadge>
+          {hasLegacyRequests && (
+            <>
+              <StatusBadge tone="neutral">{previewFields.length} field{previewFields.length === 1 ? '' : 's'}</StatusBadge>
+              <StatusBadge tone="neutral">{signedCount} of {signatureRequests.length} signed</StatusBadge>
+            </>
+          )}
         </>
       }
       bodyClassName="space-y-4"
@@ -179,16 +188,10 @@ export default function DocumentPreview({
         </SectionBody>
       )}
 
+      {(loadingSignatures || hasLegacyRequests) && (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {loadingSignatures ? (
           <div className="md:col-span-2">{spinner('Loading signature requests')}</div>
-        ) : signatureRequests.length === 0 ? (
-          <div className="rounded-md bg-field px-4 py-6 text-center md:col-span-2">
-            <p className="text-sm font-semibold text-text-primary">No signature requests yet</p>
-            <p className="mt-1 text-xs text-text-muted">
-              Signers and their notes appear here and on the preview after you request a signature.
-            </p>
-          </div>
         ) : (
           signatureRequests.map((request) => (
             <div key={request.id} className="rounded-md border border-line p-3">
@@ -212,6 +215,7 @@ export default function DocumentPreview({
           ))
         )}
       </div>
+      )}
     </SectionCard>
   );
 }
