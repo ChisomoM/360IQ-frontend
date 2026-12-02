@@ -1,18 +1,16 @@
-// "How this was found": the steps of one research run. Titles and addresses come from
-// outside 360IQ: they are rendered as plain text, and only http and https addresses become links.
+// "How this was researched": the steps behind one section of a report. Titles come from
+// outside 360IQ and are rendered as plain text.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Building2,ExternalLink, FileText, Globe, Lock, PenLine, Search, Sparkles } from "@/components/icons";
+import { Building2, FileText, Globe, Lock, PenLine, Search, Sparkles } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorBanner, fmtTime } from "@/components/captures/parts";
 import { SectionBody } from "@/components/shared/SectionBody";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { safeHttpUrl } from "@/components/proposals/labels";
 import { getResearchRun } from "@/lib/api/research";
 import { errorStatus, errorText } from "@/lib/api/proposals";
-import { formatDate } from "@/lib/format";
-import type { ResearchRunLog, ResearchSource, ResearchStep, ResearchStepKind } from "@/types/research";
+import type { ResearchRunLog, ResearchStep, ResearchStepKind } from "@/types/research";
+import { SourceItem } from "./SourceItem";
 import { RunStatusBadge, isActiveRun } from "./parts";
 import { usePolling } from "./usePolling";
 
@@ -24,49 +22,6 @@ const KIND: Record<ResearchStepKind, { label: string; Icon: typeof Globe }> = {
   PROPOSAL: { label: "Suggestion", Icon: Sparkles },
   NOTE: { label: "Note", Icon: PenLine },
 };
-
-const linkClass = "inline-flex min-h-10 min-w-0 items-center gap-1.5 text-sm font-semibold text-signal-text hover:underline";
-
-function Source({ source: s }: { source: ResearchSource }) {
-  const href = s.document_id ? null : safeHttpUrl(s.url);
-  const name = s.title || (s.document_id ? "Document" : s.url) || "Source with no title";
-  const about = [
-    s.publisher,
-    s.page ? `Page ${s.page}` : "",
-    s.published_at ? `Published ${formatDate(s.published_at)}` : "",
-    s.retrieved_at ? `Read ${formatDate(s.retrieved_at)}` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <li className="min-w-0">
-      {s.document_id ? (
-        <Link to={`/admin/documents/${encodeURIComponent(s.document_id)}`} target="_blank" rel="noopener noreferrer" className={linkClass}>
-          <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-          <ExternalLink size={16} className="shrink-0" />
-          <span className="sr-only">(opens in a new tab)</span>
-        </Link>
-      ) : href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-          <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-          <ExternalLink size={16} className="shrink-0" />
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      ) : (
-        <p className="text-sm font-semibold text-text-primary [overflow-wrap:anywhere]">{name}</p>
-      )}
-      {href && <p className="font-mono text-xs text-text-muted [overflow-wrap:anywhere]">{href}</p>}
-      {!href && !s.document_id && s.url && (
-        <>
-          <p className="font-mono text-xs text-text-muted [overflow-wrap:anywhere]">{s.url}</p>
-          <p className="text-xs font-semibold text-caution">This address is not a normal web link, so it cannot be opened from here.</p>
-        </>
-      )}
-      {about && <p className="text-xs text-text-muted [overflow-wrap:anywhere]">{about}</p>}
-    </li>
-  );
-}
 
 function Step({ step }: { step: ResearchStep }) {
   if (step.hidden) {
@@ -96,7 +51,7 @@ function Step({ step }: { step: ResearchStep }) {
       {step.sources.length > 0 && (
         <ul className="min-w-0 space-y-2 border-t border-line pt-2" aria-label="Sources">
           {step.sources.map((s, i) => (
-            <Source key={i} source={s} />
+            <SourceItem key={i} source={s} />
           ))}
         </ul>
       )}
@@ -164,7 +119,7 @@ export function RunLogDialog({ runId, onClose }: { runId: string | null; onClose
     <Dialog open={runId !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>How this was found</DialogTitle>
+          <DialogTitle>How this was researched</DialogTitle>
           <DialogDescription>The searches, pages and records this research used, in order.</DialogDescription>
         </DialogHeader>
         {runId && <RunLog key={runId} runId={runId} />}

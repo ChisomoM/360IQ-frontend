@@ -3,8 +3,10 @@
 
 import type { ComponentType } from "react";
 import type { EditorHints } from "./contentEdit";
-import { FIELD_HINTS, NOTE_HINTS, PEP_HINTS, PERSON_HINTS, SIGNAL_HINTS } from "./researchLabels";
+import { CONTACT_HINTS, FIELD_HINTS, NOTE_HINTS, PEP_HINTS, PERSON_HINTS, SIGNAL_HINTS } from "./researchLabels";
 import {
+  ResearchContactEditingContext,
+  ResearchContactView,
   ResearchFieldView,
   ResearchNoteEditingContext,
   ResearchNoteView,
@@ -32,6 +34,7 @@ export const PROPOSAL_RENDERERS: ReadonlyMap<string, ProposalRenderer> = new Map
   ["research.field", { View: ResearchFieldView, editor: FIELD_HINTS, needsCompany: true }],
   ["research.note", { View: ResearchNoteView, EditingContext: ResearchNoteEditingContext, editor: NOTE_HINTS, needsCompany: true }],
   ["research.person", { View: ResearchPersonView, editor: PERSON_HINTS }],
+  ["research.contact", { View: ResearchContactView, EditingContext: ResearchContactEditingContext, editor: CONTACT_HINTS }],
   ["research.signal", { View: ResearchSignalView, editor: SIGNAL_HINTS }],
   [
     "research.pep",

@@ -1,7 +1,17 @@
 // Words and editing rules for the research proposal types. Every content value is a string.
 
 import { labelOf } from "@/components/profiles/ui";
+import { formatDate } from "@/lib/format";
 import type { EditorHints, FieldHint } from "./contentEdit";
+
+/** "2026-03-05" -> "5 Mar 2026", read as a calendar date so no time zone can move it. */
+export function dayText(v: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return v;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  // a date that does not exist is shown as written
+  return d.getDate() === Number(m[3]) ? formatDate(d) : v;
+}
 
 /** The fields a research.field suggestion may change. */
 const DETAIL_FIELDS = [
@@ -87,7 +97,17 @@ export const PERSON_HINTS: EditorHints = hints(["first_name", "last_name", "job_
   note: { label: "Note", multiline: true },
 });
 
-export const SIGNAL_HINTS: EditorHints = hints(["signal_type", "value", "occurred_on"], {
+export const CONTACT_HINTS: EditorHints = hints(["first_name", "last_name", "job_title", "email", "phone", "profile_url", "note"], {
+  first_name: { label: "First name" },
+  last_name: { label: "Last name" },
+  job_title: { label: "Job title" },
+  email: { label: "Work email" },
+  phone: { label: "Work phone" },
+  profile_url: { label: "LinkedIn profile address" },
+  note: { label: "Note", multiline: true },
+});
+
+export const SIGNAL_HINTS: EditorHints =hints(["signal_type", "value", "occurred_on"], {
   signal_type: { label: "Kind of signal", options: Object.entries(SIGNAL_TYPE_LABEL).map(([value, label]) => ({ value, label })) },
   value: { label: "What was found", multiline: true },
   occurred_on: { label: "Date it happened", date: true },

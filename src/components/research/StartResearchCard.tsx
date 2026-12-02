@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Progress } from "@/components/ui/progress";
 import { startResearch } from "@/lib/api/research";
 import { errorText } from "@/lib/api/proposals";
-import type { ResearchOverview, ResearchRun, ResearchSpend } from "@/types/research";
+import type { ResearchOverview, ResearchReport, ResearchSpend } from "@/types/research";
 import { usd } from "./parts";
 
 /** The longest reason or focus the server accepts. */
@@ -36,7 +36,7 @@ function Spend({ spend }: { spend: ResearchSpend }) {
 export function StartResearchCard({ companyId, overview, onStarted, onRefused }: {
   companyId: string;
   overview: ResearchOverview;
-  onStarted: (run: ResearchRun) => void;
+  onStarted: (report: ResearchReport) => void;
   /** the server said no: what can be done may have changed */
   onRefused: () => void;
 }) {
@@ -52,10 +52,10 @@ export function StartResearchCard({ companyId, overview, onStarted, onRefused }:
     setBusy(true);
     setError(null);
     try {
-      const run = await startResearch(companyId, { reason: reason.trim(), focus: focus.trim() });
+      const report = await startResearch(companyId, { reason: reason.trim(), focus: focus.trim() });
       setReason("");
       setFocus("");
-      onStarted(run);
+      onStarted(report);
     } catch (err) {
       setError(errorText(err, "Could not start research."));
       onRefused();
@@ -78,7 +78,7 @@ export function StartResearchCard({ companyId, overview, onStarted, onRefused }:
         ) : (
           <form onSubmit={(e) => void submit(e)} className="min-w-0 space-y-3">
             <p className="text-sm text-text-secondary">
-              AI searches the web and reads documents linked to this company, then suggests details with their sources. Nothing changes until a person approves it.
+              AI searches the web and reads documents linked to this company, then writes a report and suggests details, with their sources. Nothing on the company changes until a person approves it.
             </p>
             {blocked && (
               <p id="research-blocked" className="flex items-start gap-2 rounded-md bg-field px-3 py-2 text-sm text-text-secondary" role="status">

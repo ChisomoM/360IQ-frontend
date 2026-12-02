@@ -207,7 +207,9 @@ export const API: Record<string, string> = {
   RESEARCH_COMPANY: "research/companies/:id",
   RESEARCH_COMPANY_RUNS: "research/companies/:id/runs",
   RESEARCH_RUN: "research/runs/:id",
-  RESEARCH_RUN_CANCEL: "research/runs/:id/cancel",
+  RESEARCH_REPORT: "research/reports/:id",
+  RESEARCH_REPORT_CANCEL: "research/reports/:id/cancel",
+  RESEARCH_SETTINGS: "research/settings",
 };
 
 export const getRoute = (val: string): string => {

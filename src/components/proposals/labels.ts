@@ -12,6 +12,7 @@ const TYPE_LABEL: ReadonlyMap<string, string> = new Map([
   ["research.field", "Company detail"],
   ["research.note", "Company notes"],
   ["research.person", "Person at this company"],
+  ["research.contact", "Contact details"],
   ["research.signal", "Company signal"],
   ["research.pep", "Possible politically exposed person"],
 ]);

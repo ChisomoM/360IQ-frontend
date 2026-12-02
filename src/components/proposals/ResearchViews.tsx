@@ -1,13 +1,12 @@
 // Read-only views of the research proposal types. Everything is rendered as plain text.
 
 import type { ReactNode } from "react";
-import { AlertTriangle } from "@/components/icons";
-import { formatDate } from "@/lib/format";
+import { AlertTriangle, Building2, ExternalLink } from "@/components/icons";
 import type { Company } from "@/types/profile";
 import { ContentView } from "./ContentView";
 import { isRecord } from "./contentEdit";
-import { SIGNAL_TYPE_LABEL, companyFieldLabel, isCompanyField } from "./researchLabels";
-import { fieldLabel } from "./labels";
+import { SIGNAL_TYPE_LABEL, companyFieldLabel, dayText, isCompanyField } from "./researchLabels";
+import { fieldLabel, safeHttpUrl } from "./labels";
 
 export interface ProposalViewProps {
   content: unknown;
@@ -16,15 +15,6 @@ export interface ProposalViewProps {
 }
 
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
-
-/** "2026-03-05" -> "5 Mar 2026", read as a calendar date so no time zone can move it. */
-function dayText(v: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  if (!m) return v;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  // a date that does not exist is shown as written
-  return d.getDate() === Number(m[3]) ? formatDate(d) : v;
-}
 
 function Plain({ value, empty = "Not given" }: { value: string; empty?: string }) {
   return value ? (
@@ -172,6 +162,81 @@ export function ResearchPersonView({ content }: ProposalViewProps) {
       </Item>
       <Others content={content} known={["first_name", "last_name", "job_title", "department", "start_date", "note"]} />
     </dl>
+  );
+}
+
+/** Both names empty: the details belong to the company itself, not to a person. */
+function isCompanyContact(content: Record<string, unknown>): boolean {
+  return [content.first_name, content.last_name].every((v) => v === undefined || v === null || (typeof v === "string" && v.trim() === ""));
+}
+
+function ProfileAddress({ value }: { value: unknown }) {
+  const href = typeof value === "string" ? safeHttpUrl(value) : null;
+  if (!href) return <Value value={value} />;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 min-w-0 items-center gap-1.5 text-base font-semibold text-signal-text hover:underline">
+      <span className="min-w-0 [overflow-wrap:anywhere]">{href}</span>
+      <ExternalLink size={16} className="shrink-0" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
+export function ResearchContactView({ content }: ProposalViewProps) {
+  if (!isRecord(content)) return <ContentView value={content} />;
+  const forCompany = isCompanyContact(content);
+  return (
+    <div className="min-w-0 space-y-3">
+      {forCompany && (
+        <div className="flex items-start gap-2 rounded-md bg-field px-3 py-2 text-sm text-text-secondary">
+          <Building2 size={16} className="mt-0.5 shrink-0" />
+          <p className="min-w-0">
+            <strong className="font-semibold">Company contact.</strong> No person is named. Approving fills the company email and phone where they are empty.
+          </p>
+        </div>
+      )}
+      <dl className="min-w-0 space-y-3">
+        {!forCompany && (
+          <>
+            <Item label="First name">
+              <Value value={content.first_name} />
+            </Item>
+            <Item label="Last name">
+              <Value value={content.last_name} />
+            </Item>
+          </>
+        )}
+        {(!forCompany || Boolean(content.job_title)) && (
+          <Item label="Job title">
+            <Value value={content.job_title} />
+          </Item>
+        )}
+        <Item label="Work email">
+          <Value value={content.email} />
+        </Item>
+        <Item label="Work phone">
+          <Value value={content.phone} />
+        </Item>
+        {(!forCompany || Boolean(content.profile_url)) && (
+          <Item label="LinkedIn profile">
+            <ProfileAddress value={content.profile_url} />
+          </Item>
+        )}
+        <Item label="Note">
+          <Value value={content.note} />
+        </Item>
+        <Others content={content} known={["first_name", "last_name", "job_title", "email", "phone", "profile_url", "note"]} />
+      </dl>
+    </div>
+  );
+}
+
+/** Shown above the contact editor: the rules that depend on whether a person is named. */
+export function ResearchContactEditingContext() {
+  return (
+    <p className="rounded-md bg-field px-3 py-2 text-sm text-text-secondary">
+      Keep at least one of email, phone or LinkedIn profile. Leave both names empty for a company contact, which cannot have a LinkedIn profile.
+    </p>
   );
 }
 
