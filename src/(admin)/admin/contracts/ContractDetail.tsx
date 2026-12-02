@@ -15,6 +15,7 @@ import { ContractStatusBadge } from "@/components/contracts/ContractStatusBadge"
 import { DealPicker, type PickedDeal } from "@/components/deals/DealPicker";
 import { LookaheadRing } from "@/components/contracts/LookaheadRing";
 import { ManualTermForm, TermRow } from "@/components/contracts/TermReview";
+import { ContractSigningCard } from "@/components/esign/ContractSigningCard";
 import {
   addTerm,
   confirmTerm,
@@ -431,6 +432,8 @@ export function ContractDetail() {
               <KeyDatesCard c={c} />
               <DetailsCard c={c} canManage={canManage} onSaved={setContract} />
             </div>
+
+            <ContractSigningCard c={c} onChange={() => void load(true)} />
 
             <SectionCard
               title="Terms"

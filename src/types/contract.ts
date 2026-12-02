@@ -74,6 +74,8 @@ export interface Contract {
   read_method: "TEXT" | "SCAN" | "MANUAL" | "";
   page_count: number;
   newer_version: boolean;
+  /** Confirmed signing date (YYYY-MM-DD), set when everyone has signed through 360IQ e-signature. */
+  signed_date?: string | null;
   status: ContractStatus;
   status_label: string;
   start_date: string | null;

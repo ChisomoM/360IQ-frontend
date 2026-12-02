@@ -28,6 +28,7 @@ import { getMySignatureRequests, declineSignature } from '@/lib/api/signatures';
 import type { SignatureRequest } from '@/types/signatures';
 import SignDocumentModal from '@/components/signature/SignDocumentModal';
 import SavedSignatureManager from '@/components/signature/SavedSignatureManager';
+import { ESignInbox } from '@/components/esign/ESignInbox';
 
 dayjs.extend(relativeTime);
 
@@ -71,6 +72,8 @@ export default function MySignatures() {
     <div className="flex w-full flex-col gap-5">
       {/* Header */}
       <PageHeader title="My signatures" description="Documents waiting for your signature." />
+
+      <ESignInbox />
 
       {loading ? (
         <SectionCard title="Awaiting your signature" padded={false}>

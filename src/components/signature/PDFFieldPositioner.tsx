@@ -74,6 +74,8 @@ export default function PDFFieldPositioner({
 
   const handleDocumentLoad = ({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
+    // a new file (another version) may have fewer pages than the one before
+    setCurrentPage((p) => Math.min(Math.max(1, p), Math.max(1, numPages)));
     setLoadError(null);
   };
 

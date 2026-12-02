@@ -98,6 +98,24 @@ export const API: Record<string, string> = {
   USER_SIGNATURE_SET_DEFAULT: "me/signatures/:id/default",
   USER_SIGNATURE_DELETE: "me/signatures/:id",
 
+  // E-signature (envelopes; internal and external signers)
+  ESIGN_PEOPLE: "esign/people",
+  ESIGN_CONTRACT_SIGNERS: "esign/contract-signers",
+  ESIGN_INBOX: "esign/inbox",
+  ESIGN_NOTIFICATIONS: "esign/notifications",
+  ESIGN_NOTIFICATIONS_READ: "esign/notifications/read",
+  ESIGN_ENVELOPES: "esign/envelopes",
+  ESIGN_ENVELOPE: "esign/envelopes/:id",
+  ESIGN_SEND: "esign/envelopes/:id/send",
+  ESIGN_REMIND: "esign/envelopes/:id/remind",
+  ESIGN_CANCEL: "esign/envelopes/:id/cancel",
+  ESIGN_RESTART: "esign/envelopes/:id/restart",
+  ESIGN_RESEND: "esign/envelopes/:id/recipients/:rid/resend",
+  ESIGN_REPLACE: "esign/envelopes/:id/recipients/:rid/replace",
+  ESIGN_APP_SESSION: "esign/envelopes/:id/recipients/:rid/session",
+  ESIGN_AUDIT: "esign/envelopes/:id/audit",
+  ESIGN_FILE: "esign/envelopes/:id/file",
+
   // Dashboard
   DASHBOARD_CARDS: "dashboard/cards",
   DASHBOARD_ESCALATIONS: "dashboard/escalations",

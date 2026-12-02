@@ -49,6 +49,9 @@ import { ContractDetail } from './(admin)/admin/contracts/ContractDetail';
 import { DealsPage } from './(admin)/admin/deals/DealsPage';
 import { DealDetail } from './(admin)/admin/deals/DealDetail';
 import { DealSettings } from './(admin)/admin/deals/DealSettings';
+import SignPage from './(public)/sign/SignPage';
+import VerifyPage from './(public)/sign/VerifyPage';
+import SignInApp from './(admin)/admin/esign/SignInApp';
 // RBAC — Roles & Maker-Checker Pages
 import RolesManagement from './(admin)/admin/RolesManagement';
 import MakerCheckerPage from './(admin)/admin/MakerCheckerPage';
@@ -87,6 +90,9 @@ function App() {
 
         <Route path="/staff-onboarding" element={<StaffOnboarding />} />
         <Route path="/logo-exploration" element={<LogoExploration />} />
+        {/* E-signature: the public signing page (token in the #fragment) and the seal check */}
+        <Route path="/sign" element={<SignPage />} />
+        <Route path="/sign/verify" element={<VerifyPage />} />
         <Route path="*" element={<div>Page Not Found</div>} />
 
         {/* Admin Routes */}
@@ -144,6 +150,7 @@ function App() {
           <Route path="hr/leave" element={<LeaveManagement />} />
           <Route path="hr/applications" element={<StaffApplications />} />
           <Route path="signatures" element={<MySignatures />} />
+          <Route path="esign/sign/:envelopeId/:recipientId" element={<SignInApp />} />
         </Route>
 
         {/* ControlHub Routes */}
