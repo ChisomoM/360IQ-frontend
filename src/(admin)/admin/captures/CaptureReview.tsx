@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, ChevronDown, Loader2, Plus, RefreshCw, Sparkles, Trash2 } from "@/components/icons";
+import { ArrowLeft, CheckCircle2, ChevronDown, Handshake, Loader2, Plus, RefreshCw, Sparkles, Trash2 } from "@/components/icons";
+import { CreateDealDialog } from "@/components/deals/CreateDealDialog";
+import { useAuth } from "@/lib/context/useAuth";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { PageTransition } from "@/components/PageTransition";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +57,9 @@ export function CaptureReview() {
   const [busy, setBusy] = useState<"" | "confirm" | "reject" | "retry">("");
   const [attention, setAttention] = useState(false);
   const [result, setResult] = useState<ConfirmResult | null>(null);
+  const [dealOpen, setDealOpen] = useState(false);
+  const { user } = useAuth();
+  const canCreateDeal = hasPermission(user, PERMISSIONS["deals.manage"]) && hasPermission(user, PERMISSIONS["profiles.view"]);
   const [image, setImage] = useState<string | null>(null);
   const [draftState, setDraftState] = useState<"" | "saving" | "saved">("");
   const [addKey, setAddKey] = useState("");
@@ -445,10 +451,25 @@ export function CaptureReview() {
         {view.status === "CONFIRMED" && (
           <div className="flex items-start gap-2 rounded-md bg-positive-tint px-4 py-3 text-sm text-positive" role="status">
             <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
-            <p>
+            <p className="min-w-0 flex-1">
               This capture has been saved. {view.result?.person_id && <Link className="font-semibold underline" to={`/admin/people/${view.result.person_id}`}>Open the person</Link>}
             </p>
+            {view.result?.company_id && canCreateDeal && (
+              <Button size="sm" variant="secondary" onClick={() => setDealOpen(true)}>
+                <Handshake /> Create deal from this lead
+              </Button>
+            )}
           </div>
+        )}
+        {view.status === "CONFIRMED" && (
+          <CreateDealDialog
+            open={dealOpen}
+            onOpenChange={setDealOpen}
+            source="CAPTURE"
+            captureId={view.id}
+            defaultTitle={view.event_name ? `Lead from ${view.event_name}` : ""}
+            onCreated={(d) => navigate(`/admin/deals/${d.id}`)}
+          />
         )}
         {view.status === "REJECTED" && <p className="rounded-md bg-field px-4 py-3 text-sm text-text-secondary">This capture was rejected and its content was removed.</p>}
 

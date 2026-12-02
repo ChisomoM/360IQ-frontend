@@ -46,12 +46,15 @@ export async function createContract(body: {
   account_id: string;
   signer_ids: string[];
   deal_id?: string;
+  /** the linked deal (the deal picker) */
+  deal_ref?: string;
   title?: string;
 }): Promise<Contract> {
   return await fetchData("CONTRACTS", "POST", {}, body);
 }
 
-export async function updateContract(id: string, body: { title?: string; deal_id?: string; signer_ids?: string[] }): Promise<Contract> {
+/** deal_ref links the contract to a deal; "" unlinks it. */
+export async function updateContract(id: string, body: { title?: string; deal_id?: string; deal_ref?: string; signer_ids?: string[] }): Promise<Contract> {
   return await fetchData("CONTRACT", "PUT", { id }, body);
 }
 

@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { SectionBody } from "@/components/shared/SectionBody";
 import { SectionCard } from "@/components/shared/SectionCard";
 import { addTimelineEntry, listTimeline } from "@/lib/api/profiles";
+import { addDealNote, listDealTimeline } from "@/lib/api/deals";
 import { formatDateTime } from "@/lib/format";
 import type { Interaction } from "@/types/profile";
 import { Pager, labelOf } from "./ui";
@@ -26,7 +27,7 @@ const KIND_ICON: Record<string, ReactElement> = {
   SYSTEM: <Activity size={16} />,
 };
 
-/** Every interaction on a person or company, newest first, with a form to add a note when allowed. */
+/** Every interaction on a person, company or deal, newest first, with a form to add a note when allowed. */
 export function Timeline({
   entity,
   id,
@@ -34,7 +35,7 @@ export function Timeline({
   kinds,
   reloadKey,
 }: {
-  entity: "person" | "company";
+  entity: "person" | "company" | "deal";
   id: string;
   canManage: boolean;
   kinds: string[];
@@ -53,7 +54,7 @@ export function Timeline({
     async (p: number) => {
       setLoading(true);
       try {
-        const res = await listTimeline(entity, id, p, pageSize);
+        const res = entity === "deal" ? await listDealTimeline(id, p, pageSize) : await listTimeline(entity, id, p, pageSize);
         setItems(res.items);
         setTotal(res.total);
         setPage(p);
@@ -74,7 +75,8 @@ export function Timeline({
     if (!summary.trim()) return;
     setSaving(true);
     try {
-      await addTimelineEntry(entity, id, { kind, summary: summary.trim() });
+      if (entity === "deal") await addDealNote(id, { kind, summary: summary.trim() });
+      else await addTimelineEntry(entity, id, { kind, summary: summary.trim() });
       setSummary("");
       toast.success("Added to the timeline");
       await load(1);
@@ -124,7 +126,7 @@ export function Timeline({
                       · <span className="font-mono">{formatDateTime(it.occurred_at)}</span>
                     </span>
                     {it.created_by && <span>· {it.created_by}</span>}
-                    {entity === "company" && it.person_id && it.person_name && (
+                    {entity !== "person" && it.person_id && it.person_name && (
                       <span>
                         ·{" "}
                         <Link className="text-signal-text hover:underline" to={`/admin/people/${it.person_id}`}>

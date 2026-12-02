@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CompanyDeals } from "@/components/deals/CompanyDeals";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, FileText, Gem, GitMerge, Handshake, Link2, MapPin, ScrollText, Trash2, Users, Edit2 } from "@/components/icons";
+import { ArrowLeft, FileText, Gem, GitMerge, Link2, MapPin, Trash2, Users, Edit2 } from "@/components/icons";
 import { PageTransition } from "@/components/PageTransition";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,7 +24,6 @@ import {
   linkCompanyDocument,
   listCompanyDocuments,
   listCompanyPeople,
-  listCompanyPlaceholder,
   unlinkCompanyDocument,
 } from "@/lib/api/profiles";
 import type { Company, CompanyLink, LinkedDocument } from "@/types/profile";
@@ -180,7 +180,7 @@ export function CompanyDetail() {
           )}
           {tab === "timeline" &&<Timeline entity="company" id={company.id} canManage={canManage} kinds={meta?.interaction_kinds ?? ["NOTE"]} reloadKey={reload} />}
           {tab === "signals" && <SignalsPanel entity="company" id={company.id} />}
-          {tab === "deals" && <PlaceholderTab kind="deals" companyId={company.id} />}
+          {tab === "deals" && <CompanyDeals company={{ id: company.id, name: company.name }} />}
           {tab === "contracts" && <CompanyContracts companyId={company.id} companyName={company.name} canView={canViewContracts} />}
           {tab === "documents" && <DocumentsTab companyId={company.id} canRead={Boolean(can?.documents_read)} canManage={canManage} />}
           {tab === "valueiq" && (
@@ -406,33 +406,6 @@ function PeopleTab({ companyId, canManage, reload, onAdd }: { companyId: string;
             ))}
           </TableBody>
         </Table>
-      </SectionBody>
-    </SectionCard>
-  );
-}
-
-// ─── Deals and contracts: honest empty states ────────────────────────────────
-
-function PlaceholderTab({ kind, companyId }: { kind: "deals" | "contracts"; companyId: string }) {
-  const [state, setState] = useState<{ items: unknown[]; available: boolean } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    listCompanyPlaceholder(kind, companyId)
-      .then((r) => alive && setState({ items: r.items, available: r.module_available }))
-      .catch(() => alive && setState({ items: [], available: false }));
-    return () => {
-      alive = false;
-    };
-  }, [kind, companyId]);
-  const noun = kind === "deals" ? "Deals" : "Contracts";
-  return (
-    <SectionCard padded={false}>
-      <SectionBody loading={!state}>
-        <EmptyState
-          icon={kind === "deals" ? <Handshake size={24} /> : <ScrollText size={24} />}
-          title={`No ${kind} to show`}
-          description={`${noun} are not tracked in 360IQ yet, so there is nothing to list for this company. They will appear here once they are.`}
-        />
       </SectionBody>
     </SectionCard>
   );
