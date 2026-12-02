@@ -62,7 +62,6 @@ import {
   Plus,
   X,
   Activity,
-  PenLine,
   CheckCircle,
   Share2,
   Copy,
@@ -81,7 +80,9 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { DocumentStatusBadge } from '@/components/documents/DocumentStatusBadge';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import RequestSignatureModal from '@/components/signature/RequestSignatureModal';
+import { SigningPanel } from '@/components/esign/SigningPanel';
+import { useAuth } from '@/lib/context/useAuth';
+import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import DocumentPreview from '@/components/signature/DocumentPreview';
 import { getDocumentSignatureRequests } from '@/lib/api/signatures';
 import type { SignatureRequest } from '@/types/signatures';
@@ -204,7 +205,8 @@ export default function DocumentDetail() {
   // Signatures
   const [sigRequests, setSigRequests] = useState<SignatureRequest[]>([]);
   const [loadingSigs, setLoadingSigs] = useState(false);
-  const [isRequestSigOpen, setIsRequestSigOpen] = useState(false);
+  const { user: authUser } = useAuth();
+  const canSendForSignature = hasPermission(authUser, PERMISSIONS['documents.sign']);
 
   // Share modal
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -974,14 +976,21 @@ export default function DocumentDetail() {
             </SectionCard>
           )}
 
-          {/* Signatures card */}
+          {/* Signatures card: e-signature requests (internal and external), then earlier internal requests */}
           <SectionCard title="Signatures" bodyClassName="space-y-3">
+            <SigningPanel
+              documentId={doc.id}
+              documentTitle={doc.title}
+              fileName={doc.file_name}
+              fileType={doc.file_type}
+              canSend={canSendForSignature}
+              onChange={() => { if (id) fetchData('DOCUMENT_DETAIL', 'GET', { id }).then((d) => d && setDoc(d)).catch(() => undefined); }}
+            />
             {loadingSigs ? (
               <TableSkeleton rows={2} columns={2} />
-            ) : sigRequests.length === 0 ? (
-              <p className="text-sm text-text-muted">No signature requests yet.</p>
-            ) : (
-              <ul className="space-y-2">
+            ) : sigRequests.length === 0 ? null : (
+              <ul className="space-y-2 border-t border-border pt-3">
+                <li className="text-xs font-medium text-text-muted">Earlier requests</li>
                 {sigRequests.map((req) => {
                   const name = req.signer
                     ? `${req.signer.first_name} ${req.signer.last_name}`
@@ -1000,14 +1009,6 @@ export default function DocumentDetail() {
                 })}
               </ul>
             )}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsRequestSigOpen(true)}
-            >
-              <PenLine />
-              Request signature
-            </Button>
           </SectionCard>
 
           {/* File info card */}
@@ -1272,19 +1273,6 @@ export default function DocumentDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* ── Request signature modal ── */}
-      {doc && (
-        <RequestSignatureModal
-          documentId={doc.id}
-          documentTitle={doc.title}
-          open={isRequestSigOpen}
-          onClose={() => setIsRequestSigOpen(false)}
-          onRequested={(req) => {
-            setSigRequests((prev) => [...prev, req]);
-            setIsRequestSigOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 }

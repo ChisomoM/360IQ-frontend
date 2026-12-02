@@ -1,9 +1,5 @@
 import { fetchData } from './crud';
-import type { SignatureRequest, RequestSignaturePayload, SignDocumentPayload, UserSignature, SaveSignaturePayload } from '@/types/signatures';
-
-export async function requestSignature(payload: RequestSignaturePayload): Promise<SignatureRequest> {
-  return await fetchData('SIGNATURE_REQUEST', 'POST', {}, payload);
-}
+import type { SignatureRequest, SignDocumentPayload, UserSignature, SaveSignaturePayload } from '@/types/signatures';
 
 export async function signDocument(id: string, payload: SignDocumentPayload): Promise<SignatureRequest> {
   return await fetchData('SIGNATURE_SIGN', 'POST', { id }, payload);
