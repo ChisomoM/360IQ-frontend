@@ -27,14 +27,11 @@ interface UserListHeaderProps {
 export function UserListHeader({
     searchQuery,
     onSearchChange,
-    totalUsers,
-    activeUsers,
     onCreateClick,
     canCreate = true,
     onStatusFilterChange,
     onRoleFilterChange,
 }: UserListHeaderProps) {
-    const inactiveUsers = totalUsers - activeUsers;
     const [advancedFiltersActive, setAdvancedFiltersActive] = useState(false);
 
     return (

@@ -42,9 +42,8 @@ interface DocumentDetails {
 type UIStep = 'search' | 'results' | 'details' | 'calendar' | 'success' | 'error';
 
 export function DocumentChat() {
-  const { tokens, user } = useAuth();
+  const { tokens } = useAuth();
   const token = tokens?.token || '';
-  const tenantId = user?.tenantId || localStorage.getItem('tenantId') || '';
   // State
   const [step, setStep] = useState<UIStep>('search');
   const [query, setQuery] = useState('');

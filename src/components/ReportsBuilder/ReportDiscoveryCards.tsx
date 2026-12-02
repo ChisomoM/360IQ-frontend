@@ -8,7 +8,7 @@ import {
   CheckCircle,
 } from '@/components/icons';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
-import type { User } from '@/types/auth';
+import type { AuthUser } from '@/types/auth';
 import { cn } from '@/lib/utils';
 
 interface ReportTypeConfig {
@@ -32,7 +32,7 @@ interface ReportTypeConfig {
 interface ReportDiscoveryCardsProps {
   selectedType: string | null;
   onSelect: (type: string) => void;
-  user: User | null;
+  user: AuthUser | null;
 }
 
 const reportTypes: ReportTypeConfig[] = [

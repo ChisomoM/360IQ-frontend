@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select';
 import { AlertTriangle, CheckCircle, Eye, RotateCcw } from '@/components/icons';
 import { SectionCard } from '@/components/shared/SectionCard';
-import type { User } from '@/types/auth';
+import type { AuthUser } from '@/types/auth';
 
 interface FilterConfig {
   startDate: string;
@@ -26,7 +26,7 @@ interface ReportFilterPanelProps {
   reportType: string | null;
   filters: FilterConfig;
   onFilterChange: (filters: FilterConfig) => void;
-  user: User | null;
+  user: AuthUser | null;
   onPreview?: () => void;
   previewLoading?: boolean;
   documentCount?: number;
@@ -40,7 +40,7 @@ const departmentDocumentTypes: Record<string, string[]> = {
 };
 
 // Smart defaults based on user role
-const getSmartDefaults = (user: User | null): Partial<FilterConfig> => {
+const getSmartDefaults = (user: AuthUser | null): Partial<FilterConfig> => {
   if (!user) return {};
 
   // Check user role/department

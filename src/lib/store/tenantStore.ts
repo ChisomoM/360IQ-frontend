@@ -18,7 +18,7 @@ interface TenantState {
   clear: () => void
 }
 
-export const useTenantStore = create<TenantState>((set, get) => ({
+export const useTenantStore = create<TenantState>((set) => ({
   currentTenantId: null,
   setTenantId: (id: string) => {
     console.log('[TenantStore] Setting tenant ID:', id);

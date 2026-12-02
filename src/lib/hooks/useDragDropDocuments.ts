@@ -72,17 +72,3 @@ export async function handleDocumentReorder(
   }
 }
 
-/**
- * Get sort_order for a document
- * If not set, calculate based on position in department
- */
-export function getSortOrder(doc: Document, allDocs: Document[]): number {
-  if (doc.sort_order !== undefined && doc.sort_order !== null) {
-    return doc.sort_order
-  }
-  // Fallback: use creation date
-  const deptDocs = allDocs
-    .filter(d => d.department_id === doc.department_id)
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-  return deptDocs.findIndex(d => d.id === doc.id)
-}
