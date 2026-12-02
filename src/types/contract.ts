@@ -66,6 +66,9 @@ export interface Contract {
   document_title: string;
   file_name: string;
   deal_id: string;
+  /** the linked deal's id; deal_id holds its reference, or an id typed before deals existed */
+  deal_ref: string | null;
+  deal?: { id: string; reference: string; title: string; visible: boolean };
   stage: Stage;
   stage_message?: string;
   read_method: "TEXT" | "SCAN" | "MANUAL" | "";

@@ -61,8 +61,17 @@ export async function getLeaveRequest(id: string): Promise<LeaveRequest> {
   return await fetchData('HR_LEAVE_DETAIL', 'GET', { id });
 }
 
+// The backend reads leave dates as full timestamps; a date picker gives "2026-12-14".
+export function leaveDate(day: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T00:00:00Z` : day;
+}
+
 export async function createLeaveRequest(payload: CreateLeaveRequestPayload): Promise<LeaveRequest> {
-  return await fetchData('HR_LEAVE', 'POST', {}, payload);
+  return await fetchData('HR_LEAVE', 'POST', {}, {
+    ...payload,
+    start_date: leaveDate(payload.start_date),
+    end_date: leaveDate(payload.end_date),
+  });
 }
 
 export async function approveLeaveRequest(id: string, comments?: string): Promise<void> {

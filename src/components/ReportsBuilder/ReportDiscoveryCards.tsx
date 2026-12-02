@@ -150,8 +150,7 @@ export const ReportDiscoveryCards: React.FC<ReportDiscoveryCardsProps> = ({
 }) => {
   const canViewAnalytics = user?.permissions ? 
     hasPermission(user.permissions, PERMISSIONS['analytics.read']) : false;
-  const canViewPayments = user?.permissions ? 
-    hasPermission(user.permissions, PERMISSIONS['payments.read']) : false;
+  const canViewPayments = false; // payment reports are not available yet; gate on PERMISSIONS['finance.read'] when they are
   const canViewAudit = user?.permissions ? 
     hasPermission(user.permissions, PERMISSIONS['audit.read']) : false;
 

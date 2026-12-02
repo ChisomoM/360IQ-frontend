@@ -46,6 +46,9 @@ import { ProposalInbox } from './(admin)/admin/proposals/ProposalInbox';
 import { ProposalReview } from './(admin)/admin/proposals/ProposalReview';
 import { ContractsList } from './(admin)/admin/contracts/ContractsList';
 import { ContractDetail } from './(admin)/admin/contracts/ContractDetail';
+import { DealsPage } from './(admin)/admin/deals/DealsPage';
+import { DealDetail } from './(admin)/admin/deals/DealDetail';
+import { DealSettings } from './(admin)/admin/deals/DealSettings';
 // RBAC — Roles & Maker-Checker Pages
 import RolesManagement from './(admin)/admin/RolesManagement';
 import MakerCheckerPage from './(admin)/admin/MakerCheckerPage';
@@ -118,6 +121,9 @@ function App() {
           <Route path="proposals/:id" element={<ProposalReview />} />
           <Route path="contracts" element={<ContractsList />} />
           <Route path="contracts/:id" element={<ContractDetail />} />
+          <Route path="deals" element={<DealsPage />} />
+          <Route path="deals/settings" element={<DealSettings />} />
+          <Route path="deals/:id" element={<DealDetail />} />
           <Route path="documents" element={<DocumentsV2 />} />
           {/* <Route path="documents-premium" element={<DocumentsPremium />} /> */}
           <Route path="documents/:id" element={<DocumentDetail />} />

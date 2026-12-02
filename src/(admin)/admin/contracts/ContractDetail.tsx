@@ -12,6 +12,7 @@ import { SectionCard } from "@/components/shared/SectionCard";
 import { EntityPicker } from "@/components/profiles/EntityPicker";
 import { Field, FormError } from "@/components/profiles/formParts";
 import { ContractStatusBadge } from "@/components/contracts/ContractStatusBadge";
+import { DealPicker, type PickedDeal } from "@/components/deals/DealPicker";
 import { LookaheadRing } from "@/components/contracts/LookaheadRing";
 import { ManualTermForm, TermRow } from "@/components/contracts/TermReview";
 import {
@@ -129,14 +130,15 @@ function KeyDatesCard({ c }: { c: Contract }) {
 function DetailsCard({ c, canManage, onSaved }: { c: Contract; canManage: boolean; onSaved: (c: Contract) => void }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(c.title);
-  const [deal, setDeal] = useState(c.deal_id);
+  const linked = (): PickedDeal | null => (c.deal ? { id: c.deal.id, reference: c.deal.reference, title: c.deal.title } : null);
+  const [deal, setDeal] = useState<PickedDeal | null>(linked());
   const [signers, setSigners] = useState<Ref[]>(c.signers ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!editing) {
       setTitle(c.title);
-      setDeal(c.deal_id);
+      setDeal(c.deal ? { id: c.deal.id, reference: c.deal.reference, title: c.deal.title } : null);
       setSigners(c.signers ?? []);
     }
   }, [c, editing]);
@@ -145,7 +147,9 @@ function DetailsCard({ c, canManage, onSaved }: { c: Contract; canManage: boolea
     setBusy(true);
     setError("");
     try {
-      onSaved(await updateContract(c.id, { title, deal_id: deal, signer_ids: signers.map((s) => s.id) }));
+      // the deal picker replaces the typed deal ID; a typed ID is kept until a deal is picked
+      const dealChange = (deal?.id ?? null) !== (c.deal_ref ?? null) ? { deal_ref: deal?.id ?? "" } : {};
+      onSaved(await updateContract(c.id, { title, ...dealChange, signer_ids: signers.map((s) => s.id) }));
       setEditing(false);
       toast.success("Saved");
     } catch (e) {
@@ -171,8 +175,8 @@ function DetailsCard({ c, canManage, onSaved }: { c: Contract; canManage: boolea
           <Field label="Title" htmlFor="cd-title">
             <Input id="cd-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
           </Field>
-          <Field label="Deal ID" htmlFor="cd-deal">
-            <Input id="cd-deal" value={deal} onChange={(e) => setDeal(e.target.value)} maxLength={64} className="font-mono" />
+          <Field label="Deal" htmlFor="cd-deal" hint={!c.deal_ref && c.deal_id ? `Typed before deals existed: ${c.deal_id}. Pick the deal to link it.` : undefined}>
+            <DealPicker id="cd-deal" companyId={c.company.id} value={deal} onChange={setDeal} />
           </Field>
           <Field label="Signed by" htmlFor="cd-signers">
             <div className="space-y-2">
@@ -210,8 +214,16 @@ function DetailsCard({ c, canManage, onSaved }: { c: Contract; canManage: boolea
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-text-muted">Deal ID</dt>
-            <dd className="font-mono">{c.deal_id || "None"}</dd>
+            <dt className="text-xs font-semibold text-text-muted">Deal</dt>
+            <dd>
+              {c.deal?.visible ? (
+                <Link to={`/admin/deals/${c.deal.id}`} className="text-signal-text hover:underline">
+                  <span className="font-mono">{c.deal.reference}</span> {c.deal.title}
+                </Link>
+              ) : (
+                <span className="font-mono">{c.deal?.reference || c.deal_id || "None"}</span>
+              )}
+            </dd>
           </div>
           <div className="sm:col-span-2">
             <dt className="text-xs font-semibold text-text-muted">Signed by</dt>
