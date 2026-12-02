@@ -82,7 +82,7 @@ function parseEC(raw?: string): EmergencyContact | null {
 
 export default function StaffDirectory() {
   const { user } = useAuth();
-  const canManage = hasPermission(user, PERMISSIONS.HR_STAFF_MANAGE);
+  const canManage = hasPermission(user, PERMISSIONS['hr.staff.manage']);
 
   const [profiles, setProfiles] = useState<StaffProfile[]>([]);
   const [loading, setLoading] = useState(true);

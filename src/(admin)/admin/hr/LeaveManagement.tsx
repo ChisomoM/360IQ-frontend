@@ -50,8 +50,8 @@ const STATUS_TABS: { value: StatusFilter; label: string }[] = [
 
 export default function LeaveManagement() {
   const { user } = useAuth();
-  const canManage = hasPermission(user, PERMISSIONS.HR_LEAVE_MANAGE);
-  const canRequest = hasPermission(user, PERMISSIONS.HR_LEAVE_REQUEST);
+  const canManage = hasPermission(user, PERMISSIONS['hr.leave.manage']);
+  const canRequest = hasPermission(user, PERMISSIONS['hr.leave.request']);
 
   const [requests, setRequests] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);

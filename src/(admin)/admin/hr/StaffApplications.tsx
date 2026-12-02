@@ -59,7 +59,7 @@ const STATUS_TABS: { value: StatusFilter; label: string }[] = [
 
 export default function StaffApplications() {
   const { user } = useAuth();
-  const canManage = hasPermission(user, PERMISSIONS.HR_APPLICATIONS_MANAGE);
+  const canManage = hasPermission(user, PERMISSIONS['hr.applications.manage']);
 
   const [applications, setApplications] = useState<StaffApplication[]>([]);
   const [loading, setLoading] = useState(false);
