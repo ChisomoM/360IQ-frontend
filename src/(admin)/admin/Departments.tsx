@@ -1,10 +1,9 @@
 // src/(admin)/admin/Departments.tsx
 // Departments page — card grid layout with CRUD, search, and pagination.
-// Set USE_MOCK = false once the backend /departments endpoint is live.
 
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { KpiTile } from '@/components/shared/KpiTile';
@@ -53,21 +52,6 @@ import { useAuth } from '@/lib/context/useAuth';
 import { PageTransition } from '@/components/PageTransition';
 import { DepartmentAssignUsers } from './DepartmentAssignUsers';
 import type { Department } from '@/types/dms';
-
-// ─── Mock Data (remove when backend endpoint is live) ─────────────────────────
-const MOCK_DEPARTMENTS: Department[] = [
-  { id: 'dept-001', name: 'Registry', code: 'REG', description: 'Handles student records and academic documentation.', is_active: true },
-  { id: 'dept-002', name: 'Finance', code: 'FIN', description: 'Manages university finances, fees, and budgets.', is_active: true },
-  { id: 'dept-003', name: 'Human Resources', code: 'HR', description: 'Handles staff recruitment, contracts, and welfare.', is_active: true },
-  { id: 'dept-004', name: 'Information Technology', code: 'IT', description: 'Maintains systems, networks, and software infrastructure.', is_active: true },
-  { id: 'dept-005', name: 'Library Services', code: 'LIB', description: 'Manages physical and digital library resources.', is_active: false },
-  { id: 'dept-006', name: 'Student Affairs', code: 'SA', description: 'Supports student welfare, clubs, and extracurricular activities.', is_active: true },
-  { id: 'dept-007', name: 'Examinations Board', code: 'EB', description: 'Coordinates university examinations and results processing.', is_active: true },
-  { id: 'dept-008', name: 'Research & Innovation', code: 'RI', description: 'Manages research grants, publications, and partnerships.', is_active: false },
-];
-
-// Flip to false once the backend /departments endpoint is live
-const USE_MOCK = true;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface FormErrors {
@@ -124,7 +108,7 @@ const listVariants = {
 };
 
 // Each card fades in and slides up slightly on enter
-const cardVariants = {
+const cardVariants: Variants = {
   hidden: { opacity: 0, y: 10 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] } },
 };
@@ -393,14 +377,6 @@ export default function Departments() {
     try {
       setLoading(true);
 
-      if (USE_MOCK) {
-        const start = (page - 1) * PAGE_SIZE;
-        const slice = MOCK_DEPARTMENTS.slice(start, start + PAGE_SIZE);
-        setDepartments(slice);
-        setTotalCount(MOCK_DEPARTMENTS.length);
-        return;
-      }
-
       const res = await fetchData('DEPARTMENTS', 'GET', {}, null, {
         page: String(page),
         limit: String(PAGE_SIZE),
@@ -433,23 +409,6 @@ export default function Departments() {
 
     try {
       setIsSubmitting(true);
-
-      if (USE_MOCK) {
-        const newDept: Department = {
-          id: `dept-${Date.now()}`,
-          name: formData.name.trim(),
-          code: formData.code.trim(),
-          description: formData.description.trim() || undefined,
-          is_active: true,
-        };
-        MOCK_DEPARTMENTS.unshift(newDept);
-        toast.success('Department created.');
-        setIsAddDialogOpen(false);
-        setFormData(EMPTY_FORM);
-        setFormErrors({});
-        fetchDepartments(currentPage);
-        return;
-      }
 
       await fetchData('DEPARTMENTS', 'POST', {}, {
         name: formData.name.trim(),
@@ -489,24 +448,6 @@ export default function Departments() {
     try {
       setIsEditSubmitting(true);
 
-      if (USE_MOCK) {
-        const idx = MOCK_DEPARTMENTS.findIndex(d => d.id === editTarget.id);
-        if (idx !== -1) {
-          MOCK_DEPARTMENTS[idx] = {
-            ...MOCK_DEPARTMENTS[idx],
-            name: editFormData.name.trim(),
-            code: editFormData.code.trim(),
-            description: editFormData.description.trim() || undefined,
-            head_of_dept_id: editFormData.head_of_dept_id || undefined,
-          };
-        }
-        toast.success('Department updated.');
-        setIsEditDialogOpen(false);
-        setEditTarget(null);
-        fetchDepartments(currentPage);
-        return;
-      }
-
       await fetchData('DEPARTMENT_UPDATE', 'PUT', { id: editTarget.id }, {
         name: editFormData.name.trim(),
         code: editFormData.code.trim(),
@@ -530,18 +471,6 @@ export default function Departments() {
 
     try {
       setIsDeleteSubmitting(true);
-
-      if (USE_MOCK) {
-        const idx = MOCK_DEPARTMENTS.findIndex(d => d.id === deleteTarget.id);
-        if (idx !== -1) MOCK_DEPARTMENTS.splice(idx, 1);
-        toast.success(`"${deleteTarget.name}" removed.`);
-        setDeleteTarget(null);
-        const remainingOnPage = departments.length - 1;
-        const nextPage = remainingOnPage === 0 && currentPage > 1 ? currentPage - 1 : currentPage;
-        setCurrentPage(nextPage);
-        fetchDepartments(nextPage);
-        return;
-      }
 
       await fetchData('DEPARTMENT_DELETE', 'DELETE', { id: deleteTarget.id });
       toast.success(`"${deleteTarget.name}" removed.`);
