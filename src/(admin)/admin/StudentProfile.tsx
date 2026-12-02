@@ -78,7 +78,7 @@ export default function StudentProfile() {
   const [loading, setLoading] = useState(true);
 
   // Permission checks
-  const canViewFinance = hasPermission(user, PERMISSIONS['payments.read']);
+  const canViewFinance = hasPermission(user, PERMISSIONS['finance.read']);
   const canViewDocuments = hasPermission(user, PERMISSIONS['users.write']) || hasPermission(user, PERMISSIONS['users.read']);
 
   // Dummy data for demo
