@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
+import { isActiveUser } from '@/lib/users';
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { list, remove } from '@/lib/api/crud';
+import { list, post } from '@/lib/api/crud';
 import { useAuth } from '@/lib/context/useAuth';
 import { hasPermission, PERMISSIONS } from '@/lib/permissions';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -27,6 +28,8 @@ interface User {
     title?: string;
     departments?: Array<{ id: string; name: string }> | string;
     status?: string | number;
+    is_active?: boolean;
+    role_slug?: string;
     created_at?: string;
     permissions?: string[];
 }
@@ -66,7 +69,7 @@ export default function ManageUsers() {
             // Standardizing response depending on structure (usually data.items or data directly)
             if (data?.items) {
                 setUsers(data.items);
-                setTotal(data.total || 0);
+                setTotal(data.pagination?.total ?? data.total ?? 0); // the API sends { items, pagination: { total } }
             } else if (Array.isArray(data)) {
                 setUsers(data);
                 setTotal(data.length);
@@ -90,15 +93,16 @@ export default function ManageUsers() {
         fetchUsers();
     }, [page, debouncedSearch]);
 
-    const handleDelete = async (user: User) => {
-        if (!confirm(`Delete ${user.email}? This cannot be undone.`)) return;
+    const handleSetActive = async (user: User) => {
+        const active = isActiveUser(user);
+        if (active && !confirm(`Deactivate ${user.email}? They will no longer be able to sign in. You can activate them again later.`)) return;
 
         try {
-            await remove('USERS', { id: user.id });
-            toast.success('User deleted');
+            await post('USER_SET_ACTIVE', { is_active: !active }, { id: String(user.id) });
+            toast.success(active ? 'User deactivated' : 'User activated');
             fetchUsers();
-        } catch (error: any) {
-            toast.error(error?.message || 'Failed to delete user');
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Failed to update the user');
         }
     };
 
@@ -187,10 +191,10 @@ export default function ManageUsers() {
                             key={u.id}
                             user={u}
                             onEdit={() => setSelectedUserForEdit(u)}
-                            onDelete={handleDelete}
+                            onSetActive={handleSetActive}
                             onManagePermissions={() => setSelectedUserForPerms(u)}
                             canEdit={hasPermission(currentUser, PERMISSIONS['users.write'])}
-                            canDelete={hasPermission(currentUser, PERMISSIONS['users.delete'])}
+                            canSetActive={hasPermission(currentUser, PERMISSIONS['users.delete'])}
                             canManagePermissions={hasPermission(
                                 currentUser,
                                 PERMISSIONS['roles.manage']

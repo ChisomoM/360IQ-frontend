@@ -441,7 +441,7 @@ export default function DocumentsV2() {
     if (!selectedDoc) return
     try {
       setIsUpdating(true)
-      await fetchData('DOCUMENTS', 'PATCH', { id: selectedDoc.id }, data)
+      await fetchData('DOCUMENT_UPDATE', 'PATCH', { id: selectedDoc.id }, data)
       toast.success('Document updated')
       setIsEditOpen(false)
       fetchAll()
@@ -475,7 +475,7 @@ export default function DocumentsV2() {
     if (!selectedDoc) return
     try {
       setIsArchiving(true)
-      await fetchData('DOCUMENTS', 'PATCH', { id: selectedDoc.id }, { status: 'archived' })
+      await fetchData('DOCUMENT_UPDATE', 'PATCH', { id: selectedDoc.id }, { status: 'archived' })
       toast.success('Document archived')
       setIsArchiveOpen(false)
       fetchAll()
@@ -489,27 +489,11 @@ export default function DocumentsV2() {
   // ─── Handlers: Version History ────────────────────────────────────
 
   const handleDownloadVersion = async (versionId: string) => {
-    try {
-      await file('DOCUMENT_VERSION_DOWNLOAD', { id: versionId })
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Download failed')
-    }
-  }
-
-  const handleRestoreVersion = async (versionId: string) => {
     if (!selectedDoc) return
     try {
-      setLoadingVersions(true)
-      await fetchData('DOCUMENTS', 'PATCH',
-        { id: selectedDoc.id },
-        { version_id: versionId }
-      )
-      toast.success('Document restored to this version')
-      fetchAll()
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to restore version')
-    } finally {
-      setLoadingVersions(false)
+      await file('DOCUMENT_DOWNLOAD', { id: selectedDoc.id }, { version_id: versionId })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Download failed')
     }
   }
 
@@ -1020,7 +1004,6 @@ export default function DocumentsV2() {
           versions={versions}
           currentVersion={selectedDoc ? { ...selectedDoc, id: selectedDoc.id, created_at: selectedDoc.created_at, updated_at: selectedDoc.updated_at, file_size: 0 } as any : undefined}
           onDownload={handleDownloadVersion}
-          onRestore={handleRestoreVersion}
           isLoading={loadingVersions}
         />
       </div>

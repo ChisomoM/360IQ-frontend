@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
+import { isActiveUser } from '@/lib/users';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash, Key, MoreVertical, User } from '@/components/icons';
+import { Pencil, Trash, Key, MoreVertical, User, UserCheck } from '@/components/icons';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -18,6 +19,8 @@ interface User {
     name?: string;
     email: string;
     role?: { name: string; slug: string } | string;
+    role_slug?: string; // what the users API sends
+    is_active?: boolean;
     title?: string;
     departments?: Array<{ id: string; name: string }> | string;
     status?: string | number;
@@ -28,10 +31,10 @@ interface User {
 interface UserCardProps {
     user: User;
     onEdit: (user: User) => void;
-    onDelete: (user: User) => void;
+    onSetActive: (user: User) => void;
     onManagePermissions: (user: User) => void;
     canEdit?: boolean;
-    canDelete?: boolean;
+    canSetActive?: boolean;
     canManagePermissions?: boolean;
 }
 
@@ -44,15 +47,15 @@ const formatRoleSlug = (slug: string): string => {
 export function UserCard({
     user,
     onEdit,
-    onDelete,
+    onSetActive,
     onManagePermissions,
     canEdit = true,
-    canDelete = true,
+    canSetActive = true,
     canManagePermissions = true,
 }: UserCardProps) {
     const displayName = user.name || `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Unknown user';
 
-    const roleSlug = typeof user.role === 'object'
+    const roleSlug = user.role_slug ? user.role_slug.toLowerCase() : typeof user.role === 'object'
         ? user.role?.slug?.toLowerCase() || 'user'
         : typeof user.role === 'string'
           ? user.role.toLowerCase().replace(/\s+/g, '_')
@@ -104,7 +107,7 @@ export function UserCard({
                     </div>
 
                     {/* Actions Menu */}
-                    {(canEdit || canDelete || canManagePermissions) && (
+                    {(canEdit || canSetActive || canManagePermissions) && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
@@ -141,15 +144,20 @@ export function UserCard({
                                         <DropdownMenuSeparator />
                                     </>
                                 )}
-                                {canDelete && (
+                                {canSetActive && (isActiveUser(user) ? (
                                     <DropdownMenuItem
-                                        onClick={() => onDelete(user)}
+                                        onClick={() => onSetActive(user)}
                                         className="cursor-pointer text-risk focus:text-risk focus:bg-risk-tint"
                                     >
                                         <Trash size={16} className="mr-2" />
-                                        Delete user
+                                        Deactivate user
                                     </DropdownMenuItem>
-                                )}
+                                ) : (
+                                    <DropdownMenuItem onClick={() => onSetActive(user)} className="cursor-pointer">
+                                        <UserCheck size={16} className="mr-2" />
+                                        Activate user
+                                    </DropdownMenuItem>
+                                ))}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
