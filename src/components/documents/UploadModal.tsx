@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/dialog'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { cn } from '@/lib/utils'
-import toast from 'react-hot-toast'
+import { toast } from 'sonner'
 import { type Department } from '@/types/dms'
 
 interface UploadModalProps {
