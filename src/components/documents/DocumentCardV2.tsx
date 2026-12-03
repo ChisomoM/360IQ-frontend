@@ -131,7 +131,8 @@ export function DocumentCardV2({
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
+            {/* the menu renders in a portal, but React still bubbles its clicks to the card */}
+            <DropdownMenuContent align="end" className="w-52" onClick={(e) => e.stopPropagation()}>
               <DropdownMenuItem onClick={() => { onDownload(document); setIsOpen(false) }} className="cursor-pointer text-sm">
                 <Download size={16} className="mr-2" />
                 Download
