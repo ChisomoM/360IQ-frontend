@@ -53,8 +53,7 @@ export function RecentUploadsSection({ role }: RecentUploadsSectionProps) {
         if (!mounted) return;
         setDocuments([]);
       } finally {
-        if (!mounted) return;
-        setIsLoading(false);
+        if (mounted) setIsLoading(false);
       }
     };
 

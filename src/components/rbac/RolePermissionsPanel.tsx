@@ -26,6 +26,9 @@ const groupByResource = (permissions: Permission[]) => {
   }, {});
 };
 
+const permissionIds = (role: Role | null): string[] =>
+  role ? role.permissions.map((p) => String(p.id)) : [];
+
 // System roles whose core permissions cannot be removed
 const SYSTEM_ROLES = ['super_admin', 'admin'];
 
@@ -40,11 +43,21 @@ export function RolePermissionsPanel({
   isOpen,
   onOpenChange,
 }: RolePermissionsPanelProps) {
+  const [selected, setSelected] = useState<string[]>(() => permissionIds(role));
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  // The parent mounts this with role=null and passes a role when a card is
+  // opened, so start the selection from each new role's own permissions.
+  const [syncedRole, setSyncedRole] = useState(role);
+  if (role !== syncedRole) {
+    setSyncedRole(role);
+    setSelected(permissionIds(role));
+    setShowConfirm(false);
+  }
+
   if (!role) return null;
 
-  const currentIds = role.permissions.map((p) => String(p.id));
-  const [selected, setSelected] = useState<string[]>(currentIds);
-  const [showConfirm, setShowConfirm] = useState(false);
+  const currentIds = permissionIds(role);
 
   const isSystemRole = SYSTEM_ROLES.includes(role.slug);
   const grouped = groupByResource(allPermissions);
