@@ -65,22 +65,9 @@ export function FinancialComparisonViewer({
     return getMockFinancialComparison(docIds);
   }, [docs]);
 
-  if (!comparisonData) {
-    return (
-      <SectionCard>
-        <EmptyState
-          icon={<GitCompare size={24} />}
-          title="Couldn't compare these statements"
-          description="They may not be compatible. Clear the selection and choose others."
-          action={{ label: 'Clear selection', onAction: onClearAll }}
-        />
-      </SectionCard>
-    );
-  }
-
   // Prepare chart data from comparison series
   const chartData = useMemo(() => {
-    if (!comparisonData.series[0]) return [];
+    if (!comparisonData?.series[0]) return [];
 
     const firstSeriesRows = comparisonData.series[0].rows;
     return firstSeriesRows.map((row, idx) => {
@@ -93,6 +80,19 @@ export function FinancialComparisonViewer({
       return obj;
     });
   }, [comparisonData]);
+
+  if (!comparisonData) {
+    return (
+      <SectionCard>
+        <EmptyState
+          icon={<GitCompare size={24} />}
+          title="Couldn't compare these statements"
+          description="They may not be compatible. Clear the selection and choose others."
+          action={{ label: 'Clear selection', onAction: onClearAll }}
+        />
+      </SectionCard>
+    );
+  }
 
   return (
     <div className="space-y-5">

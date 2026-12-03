@@ -80,25 +80,11 @@ export function FinancialChartViewer({
     }
   }
 
-  if (!tableData) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-sm text-text-secondary">Couldn't load the financial data. Select the statement again.</p>
-      </div>
-    );
-  }
-
-  const currentSheet = tableData.sheets.find((s) => s.name === state.selectedSheet);
-  if (!currentSheet) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-sm text-text-secondary">No sheet selected</p>
-      </div>
-    );
-  }
+  const currentSheet = tableData?.sheets.find((s) => s.name === state.selectedSheet);
 
   // Convert rows to chart-compatible format
   const chartData = useMemo(() => {
+    if (!currentSheet) return [];
     const xAxisIndex = currentSheet.columns.findIndex(
       (c) => c.name === state.xAxis
     );
@@ -112,6 +98,22 @@ export function FinancialChartViewer({
       return obj;
     });
   }, [currentSheet, state.xAxis]);
+
+  if (!tableData) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-sm text-text-secondary">Couldn't load the financial data. Select the statement again.</p>
+      </div>
+    );
+  }
+
+  if (!currentSheet) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-sm text-text-secondary">No sheet selected</p>
+      </div>
+    );
+  }
 
   // Filter numeric columns for y-axis
   const numericColumns = currentSheet.columns.filter((c) => c.kind === 'numeric');
