@@ -96,7 +96,7 @@ export function UserEditDialog({ user, isOpen, onClose, onSubmit }: UserEditDial
         status,
         ...(roleSlug === 'admin' && { title, departments: deptList }),
       };
-      await update('USERS', payload, { id: String(user.id) });
+      await update('USER_DETAIL', payload, { id: String(user.id) });
       toast.success('User updated');
       onSubmit(payload);
       onClose();
