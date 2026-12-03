@@ -132,7 +132,30 @@ export function DealsPage() {
         )}
 
         {summary && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          // phones: one compact row, so the board or list starts on the first screen
+          <div className="grid grid-cols-3 divide-x divide-line rounded-lg border border-line sm:hidden">
+            {([
+              ["Open", summary.open, "open"],
+              ["Won", summary.won, "won"],
+              ["Lost", summary.lost, "lost"],
+            ] as const).map(([label, t, status]) => (
+              <button
+                key={status}
+                type="button"
+                className="min-h-[56px] px-2 py-2 text-left"
+                onClick={() => setParam("status", status)}
+                aria-label={`${label}: ${status === "lost" ? t.count : t.total_display}`}
+              >
+                <span className="block text-xs text-text-muted">{label}</span>
+                <span className="block truncate font-mono text-sm font-semibold text-text-primary">
+                  {status === "lost" ? t.count : compactTotal(t, summary.base_currency, !!masked)}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {summary && (
+          <div className="hidden gap-4 sm:grid sm:grid-cols-3">
             <KpiTile
               label="Open pipeline"
               value={<span className="font-mono">{masked ? summary.open.total_display : `≈ ${summary.open.total_display}`}</span>}
@@ -393,4 +416,11 @@ export function DealsPage() {
       <WonContractPrompt deal={won} onClose={() => setWon(null)} canAdd={canAddContract} />
     </PageTransition>
   );
+}
+
+/** A short total for the phone summary row, for example "≈ ZMW 10.1M". */
+function compactTotal(t: { total: number | null; total_display: string }, currency: string, masked: boolean): string {
+  if (masked || t.total == null) return t.total_display;
+  const n = new Intl.NumberFormat("en-ZM", { notation: "compact", maximumFractionDigits: 1 }).format(t.total);
+  return `≈ ${currency} ${n}`;
 }

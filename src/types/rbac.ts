@@ -55,14 +55,17 @@ export interface UserDepartment {
 }
 
 // Defines which actions on which resources require maker-checker approval
+// A maker-checker rule as the API returns it (snake_case, as on the wire).
+// resource and action are derived from action_code by the API.
 export interface MakerCheckerRule {
   id: number | string;
   name: string;
+  action_code: string;
   resource: string;
   action: PermissionAction;
-  requiredApprovals: number;
-  approverSlug: RoleSlug;
-  isActive: boolean;
+  required_approvals: number;
+  approver_slug: RoleSlug;
+  is_active: boolean;
 }
 
 export type MakerCheckerStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';

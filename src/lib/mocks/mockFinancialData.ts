@@ -3,7 +3,7 @@
  * Includes P&L statements, cash flow, and invoice lists for testing
  */
 
-import type { FinancialDocument, FinancialTableData, FinancialComparisonData, FinancialComparisonMetric } from '@/types/finance';
+import type { FinancialDocument, FinancialTableData, FinancialComparisonData } from '@/types/finance';
 import { format } from 'date-fns';
 
 // ============================================================================
@@ -683,7 +683,7 @@ function getPLComparison(): FinancialComparisonData {
 /**
  * Format number as currency with K/M/B suffix
  */
-export function formatCurrency(value: number, currency: string = 'USD'): string {
+export function formatCurrency(value: number): string {
   if (value === 0 || !value) return '0';
 
   const absValue = Math.abs(value);

@@ -102,7 +102,6 @@ export default function ManageUsers() {
         }
     };
 
-    const activeUsersCount = users.filter((u) => u.status === 'active' || u.status === 1).length;
 
     return (
         <PageTransition>

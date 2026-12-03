@@ -7,7 +7,6 @@ import { ChangePasswordModal } from './components/auth/ChangePasswordModal';
 import AdminLayout from './layouts/AdminLayout';
 
 import { AdminDashboard } from './(admin)/admin/Admin';
-import DynamicDashboard from './(admin)/admin/DynamicDashboard';
 import RoleAwareDashboard from './(admin)/admin/RoleAwareDashboard';
 import DashboardConfiguration from './(admin)/admin/DashboardConfiguration';
 

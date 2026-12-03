@@ -18,7 +18,6 @@ interface UserPermissionsModalProps {
 
 export function UserPermissionsModal({ userId, userName = 'User', isOpen, onClose }: UserPermissionsModalProps) {
   const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
-  const [userPermissions, setUserPermissions] = useState<UserPermissionOverride[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
@@ -38,10 +37,9 @@ export function UserPermissionsModal({ userId, userName = 'User', isOpen, onClos
         list('USER_PERMISSIONS', { userId }),
         list('LIST_PERMISSIONS'),
       ]);
-      setUserPermissions(overridesData ?? []);
       setAllPermissions(permissionsData ?? []);
       // Initialize selected permissions from user's overrides
-      setSelectedPermissions((overridesData ?? []).map((o) => String(o.permission.id)));
+      setSelectedPermissions((overridesData ?? []).map((o: UserPermissionOverride) => String(o.permission.id)));
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Failed to load permissions';
       setError(errorMsg);

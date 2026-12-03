@@ -2,12 +2,12 @@ import { useTenantStore } from '@/lib/store/tenantStore';
 
 /** Thrown when a response contains data belonging to a different tenant. */
 export class ResponseValidationError extends Error {
-  constructor(
-    message: string,
-    public readonly securityIssue: boolean = true,
-  ) {
+  readonly securityIssue: boolean;
+
+  constructor(message: string, securityIssue: boolean = true) {
     super(message);
     this.name = 'ResponseValidationError';
+    this.securityIssue = securityIssue;
   }
 }
 

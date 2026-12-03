@@ -11,7 +11,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { Loader2, Plus, Trash2, Edit2, ClipboardList } from '@/components/icons';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/PageTransition';
-import { list, remove, update, post } from '@/lib/api/crud';
+import { list, remove, post } from '@/lib/api/crud';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -87,9 +87,9 @@ export default function MakerCheckerPage() {
         try {
             await post('MAKER_CHECKER_RULE_TOGGLE', {}, { ruleId: String(rule.id) });
             setRules((prev) =>
-                prev.map((r) => (r.id === rule.id ? { ...r, isActive: !r.isActive } : r))
+                prev.map((r) => (r.id === rule.id ? { ...r, is_active: !r.is_active } : r))
             );
-            toast.success(`Rule ${rule.isActive ? 'deactivated' : 'activated'}`);
+            toast.success(`Rule ${rule.is_active ? 'deactivated' : 'activated'}`);
         } catch {
             toast.error('Failed to toggle rule');
         }
@@ -134,7 +134,7 @@ export default function MakerCheckerPage() {
 
     const getRequiredApprovals = (ruleId: number | string): number => {
         const rule = rules.find((r) => r.id === ruleId);
-        return rule?.requiredApprovals ?? 2; // Fallback to 2 if rule not found
+        return rule?.required_approvals ?? 2; // Fallback to 2 if rule not found
     };
 
     return (
@@ -187,18 +187,18 @@ export default function MakerCheckerPage() {
                                             <TableCell className="font-semibold">{rule.name}</TableCell>
                                             <TableCell className="font-mono text-xs text-text-secondary">{rule.action}</TableCell>
                                             <TableCell className="text-text-secondary">{rule.resource}</TableCell>
-                                            <TableCell className="text-right font-mono text-xs text-text-secondary">{rule.requiredApprovals}</TableCell>
-                                            <TableCell className="text-text-secondary">{rule.approverSlug}</TableCell>
+                                            <TableCell className="text-right font-mono text-xs text-text-secondary">{rule.required_approvals}</TableCell>
+                                            <TableCell className="text-text-secondary">{rule.approver_slug}</TableCell>
                                             <TableCell>
-                                                <StatusBadge status={rule.isActive ? 'active' : 'inactive'} />
+                                                <StatusBadge status={rule.is_active ? 'active' : 'inactive'} />
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex items-center justify-end gap-1">
                                                     <Switch
-                                                        checked={!!rule.isActive}
+                                                        checked={!!rule.is_active}
                                                         onCheckedChange={() => handleToggleRule(rule)}
-                                                        title={rule.isActive ? 'Deactivate' : 'Activate'}
-                                                        aria-label={`${rule.isActive ? 'Deactivate' : 'Activate'} ${rule.name}`}
+                                                        title={rule.is_active ? 'Deactivate' : 'Activate'}
+                                                        aria-label={`${rule.is_active ? 'Deactivate' : 'Activate'} ${rule.name}`}
                                                         className="mr-2"
                                                     />
                                                     <Button

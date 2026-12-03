@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
-import type { DropResult } from '@hello-pangea/dnd'
 import { Loader2, Upload, FileUp, X, Check, CheckCircle2, Shield, Building, Lock, Tag, Star } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,9 +31,8 @@ import { useAuth } from '@/lib/context/useAuth'
 import { hasPermission, PERMISSIONS } from '@/lib/permissions'
 import { fetchData, file } from '@/lib/api/crud'
 import { parseAdvancedSearch } from '@/lib/utils/searchParser'
-import { handleDocumentReorder } from '@/lib/hooks/useDragDropDocuments'
 import type { Document, Department, DocumentVersion } from '@/types/dms'
-import toast from 'react-hot-toast'
+import { toast } from 'sonner'
 
 // Document display view mode
 type ViewMode = 'grid' | 'list'
@@ -77,8 +74,8 @@ export default function DocumentsV2() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
-  const [sortColumn, setSortColumn] = useState<keyof Document | null>(null)
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  const [sortColumn] = useState<keyof Document | null>(null)
+  const [sortDirection] = useState<'asc' | 'desc'>('asc')
 
   // ─── State: Search & filters ───────────────────────────────────────────
   const [searchQuery, setSearchQuery] = useState('')
@@ -109,13 +106,6 @@ export default function DocumentsV2() {
   })
   const [isUploading, setIsUploading] = useState(false)
 
-  // ─── State: Edit form ──────────────────────────────────────────────────
-  const [editData, setEditData] = useState({
-    title: '',
-    description: '',
-    visibility_level: 'department' as 'public' | 'department' | 'restricted',
-    status: 'active',
-  })
   const [isUpdating, setIsUpdating] = useState(false)
 
   // ─── State: Delete ────────────────────────────────────────────────────
@@ -127,12 +117,6 @@ export default function DocumentsV2() {
   // ─── State: Versions ──────────────────────────────────────────────────
   const [versions, setVersions] = useState<DocumentVersion[]>([])
   const [loadingVersions, setLoadingVersions] = useState(false)
-
-  // ─── State: Drag-drop reorder ─────────────────────────────────────────
-  const [dragState, setDragState] = useState({
-    isDragging: false,
-    sourceDoc: null as Document | null,
-  })
 
   // ─── State: Backend search ───────────────────────────────────────────
   // Holds the ordered IDs returned by the server; null = no active search
@@ -285,8 +269,8 @@ export default function DocumentsV2() {
   const endIdx = startIdx + pageSize
   const paginatedDocs = sorted.slice(startIdx, endIdx)
 
-  // Featured docs (action_required status or similar)
-  const featuredDocs = documents.filter(doc => doc.status === 'action_required').slice(0, 6)
+  // Documents waiting on someone: changes requested, or in review
+  const featuredDocs = documents.filter(doc => doc.status === 'changes_requested' || doc.status === 'in_review').slice(0, 6)
 
   // ─── Handlers: Filters ────────────────────────────────────────────
 
@@ -410,11 +394,6 @@ export default function DocumentsV2() {
 
   // ─── Handlers: Open modals ────────────────────────────────────────────
 
-  const openEdit = (doc: Document) => {
-    setSelectedDoc(doc)
-    setIsEditOpen(true)
-  }
-
   const openDelete = (doc: Document) => {
     setSelectedDoc(doc)
     setIsDeleteOpen(true)
@@ -441,22 +420,6 @@ export default function DocumentsV2() {
       toast.error('Failed to load version history')
     } finally {
       setLoadingVersions(false)
-    }
-  }
-
-  const handleDelete = async () => {
-    if (!selectedDoc) return
-    try {
-      setIsDeleting(true)
-      await fetchData('DOCUMENT_DELETE', 'DELETE', { id: selectedDoc.id })
-      toast.success('Document deleted')
-      setIsDeleteOpen(false)
-      setSelectedDoc(null)
-      fetchAll()
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete document')
-    } finally {
-      setIsDeleting(false)
     }
   }
 
@@ -574,45 +537,11 @@ export default function DocumentsV2() {
     navigate(`/admin/documents/${doc.id}`)
   }
 
-  // ─── Handlers: Drag-drop reordering ────────────────────────────────
-
-  const handleDragEnd = async (result: DropResult) => {
-    const { source, destination, draggableId } = result
-
-    // No change if dropped in same position
-    if (!destination || (source.index === destination.index && source.droppableId === destination.droppableId)) {
-      return
-    }
-
-    // Find source and destination documents
-    const sourceDoc = paginatedDocs[source.index]
-    const destDoc = paginatedDocs[destination.index]
-
-    if (!sourceDoc || !destDoc) {
-      return
-    }
-
-    // Perform reorder with optimistic update
-    await handleDocumentReorder(
-      sourceDoc,
-      destDoc,
-      documents,
-      (reorderedDocs) => {
-        setDocuments(reorderedDocs)
-      },
-      () => {
-        // Revert on error - documents already reset in handler, just refresh
-        fetchAll()
-      }
-    )
-  }
-
   // ─── Permissions check ───────────────────────────────────────────────
 
   const canUpload = hasPermission(user, PERMISSIONS['documents.write'])
   const canEdit = hasPermission(user, PERMISSIONS['documents.update'])
   const canDelete = hasPermission(user, PERMISSIONS['documents.delete'])
-  const canReorder = hasPermission(user, PERMISSIONS['documents.update'])
 
   // ─── Render ───────────────────────────────────────────────────────────
 
@@ -904,7 +833,7 @@ export default function DocumentsV2() {
             animate={{ opacity: 1, y: 0 }}
           >
             <SectionCard
-              title="Needs your action"
+              title="Needs action"
               eyebrow={`${featuredDocs.length} document${featuredDocs.length > 1 ? 's' : ''}`}
             >
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -981,52 +910,34 @@ export default function DocumentsV2() {
             />
           </div>
         ) : (
-          <DragDropContext onDragEnd={handleDragEnd}>
-            {viewMode === 'grid' ? (
-              <Droppable droppableId="documents-grid">
-                {(provided, snapshot) => (
-                  <motion.div
-                    ref={provided.innerRef}
-                    {...provided.droppableProps}
-                    className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 transition-colors ${snapshot.isDraggingOver ? 'bg-surface-2 rounded-lg p-4' : ''
-                      }`}
-                    variants={{
-                      hidden: {},
-                      visible: { transition: { staggerChildren: 0.06 } },
-                    }}
-                    initial="hidden"
-                    animate="visible"
-                  >
-                    {paginatedDocs.map((doc, index) => (
-                      <Draggable key={doc.id} draggableId={doc.id} index={index} isDragDisabled={!canReorder}>
-                        {(provided, snapshot) => (
-                          <div
-                            ref={provided.innerRef}
-                            {...provided.draggableProps}
-                            {...provided.dragHandleProps}
-                            className={snapshot.isDragging ? 'opacity-50' : ''}
-                          >
-                            <DocumentCardV2
-                              document={doc}
-                              department={departments.find(d => d.id === (doc.document_departments?.find(dd => dd.is_primary)?.department_id ?? doc.department_id))}
-                              onDownload={handleDownload}
-                              onView={openDetail}
-                              onVersions={openVersions}
-                              onChat={() => handleChat(doc)}
-                              onSummarize={() => handleSummarize(doc)}
-                              onAnalysis={() => handleAnalysis(doc)}
-                              onChartAnalysis={() => handleChartAnalysis(doc)}
-                              onArchive={canEdit ? openArchive : undefined}
-                              onDelete={canDelete ? openDelete : undefined}
-                            />
-                          </div>
-                        )}
-                      </Draggable>
-                    ))}
-                    {provided.placeholder}
-                  </motion.div>
-                )}
-              </Droppable>
+          viewMode === 'grid' ? (
+            <motion.div
+              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+              variants={{
+                hidden: {},
+                visible: { transition: { staggerChildren: 0.06 } },
+              }}
+              initial="hidden"
+              animate="visible"
+            >
+              {paginatedDocs.map((doc) => (
+                <div key={doc.id}>
+                  <DocumentCardV2
+                    document={doc}
+                    department={departments.find(d => d.id === (doc.document_departments?.find(dd => dd.is_primary)?.department_id ?? doc.department_id))}
+                    onDownload={handleDownload}
+                    onView={openDetail}
+                    onVersions={openVersions}
+                    onChat={() => handleChat(doc)}
+                    onSummarize={() => handleSummarize(doc)}
+                    onAnalysis={() => handleAnalysis(doc)}
+                    onChartAnalysis={() => handleChartAnalysis(doc)}
+                    onArchive={canEdit ? openArchive : undefined}
+                    onDelete={canDelete ? openDelete : undefined}
+                  />
+                </div>
+              ))}
+            </motion.div>
             ) : (
               <DocumentTableV2
                 documents={paginatedDocs}
@@ -1041,8 +952,7 @@ export default function DocumentsV2() {
                 onArchive={canEdit ? openArchive : undefined}
                 onDelete={canDelete ? openDelete : undefined}
               />
-            )}
-          </DragDropContext>
+            )
         )}
 
         {/* Pagination */}

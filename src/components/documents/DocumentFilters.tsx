@@ -129,22 +129,6 @@ export function DocumentFilters({
     })
   }
 
-  // Get label for current selection
-  const getDeptLabel = () => {
-    if (!filters.department_id) return 'All Departments'
-    return departments.find(d => d.id === filters.department_id)?.name ?? 'Unknown'
-  }
-
-  const getStatusLabel = () => {
-    if (!filters.status) return 'All Statuses'
-    return STATUS_OPTIONS.find(s => s.value === filters.status)?.label ?? 'Unknown'
-  }
-
-  const getDocTypeLabel = () => {
-    if (!filters.document_type) return 'All Types'
-    return DOCUMENT_TYPE_OPTIONS.find(t => t.value === filters.document_type)?.label ?? 'Unknown'
-  }
-
   // Check if any filters are active
   const hasActiveFilters = filters.department_id || filters.status || filters.document_type || filters.date_from || filters.date_to
 

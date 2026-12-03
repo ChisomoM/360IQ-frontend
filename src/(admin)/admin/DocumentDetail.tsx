@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { fetchData, file as downloadFile, fetchFileBuffer } from '@/lib/api/crud';
+import { fetchData, file as downloadFile } from '@/lib/api/crud';
 import type { Document, Department, DocumentVersion, DocumentUpdatePayload } from '@/types/dms';
 import type { AdminLayoutContext } from '@/layouts/AdminLayout';
 import { toast } from 'sonner';
@@ -312,25 +312,6 @@ export default function DocumentDetail() {
   // We use fetchFileBuffer (which sends auth headers) to get the file as a blob,
   // then create a temporary object URL and open it in a new tab.
   // The browser's PDF viewer has a built-in print button the user can use.
-  const handlePrint = async () => {
-    if (!doc) { toast.error('No document available'); return; }
-    try {
-      toast.info('Opening document for printing');
-      // fetchFileBuffer handles auth — returns an ArrayBuffer
-      const { buffer } = await fetchFileBuffer('DOCUMENT_DOWNLOAD', { id: doc.id });
-      const blob = new Blob([buffer], { type: 'application/pdf' });
-      const blobUrl = URL.createObjectURL(blob);
-      const printWindow = window.open(blobUrl, '_blank');
-      if (!printWindow) {
-        toast.error('Popup blocked. Allow popups for this site, then try again.');
-      }
-      // Clean up the blob URL after the tab has had time to load it
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not open document for printing');
-    }
-  };
-
   // Copies the full current URL so the recipient can paste it directly in their browser.
   const handleCopyUrl = async () => {
     try {

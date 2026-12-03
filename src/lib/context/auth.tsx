@@ -16,6 +16,7 @@ import type {
   AccountType,
 } from '@/types/auth';
 import { STORAGE_KEYS } from '../../types/auth';
+import type { RoleSlug } from '@/types/rbac';
 import { AuthContext } from './AuthContext';
 import { type UserRole, USER_ROLES } from '../constants';
 import { useTenantStore } from '@/lib/store/tenantStore';

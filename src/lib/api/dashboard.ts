@@ -11,6 +11,7 @@ export const USE_MOCK_DASHBOARD = true;
 export interface DashboardCard {
   card_id: string;
   title: string;
+  description?: string;
   card_type: 'escalations' | 'metric' | 'chart' | 'table';
   layout_zone: 'top' | 'side' | 'middle';
   order_index: number;

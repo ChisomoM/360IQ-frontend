@@ -31,6 +31,7 @@ import { AIChatSidebar } from "@/components/ai/AIChatSidebar"
 import { AppShell } from "@/components/layout/AppShell"
 import type { NavEntry } from "@/components/layout/nav"
 import { useAuth } from "@/lib/context/useAuth"
+import { useTenantStore } from "@/lib/store/tenantStore"
 import { hasPermission, PERMISSIONS } from "@/lib/permissions"
 import { useTenantBranding, useTenantBrandingEffect } from "@/lib/hooks/useTenantBranding"
 import { useInboxCount } from "@/lib/hooks/useCaptureInbox"
@@ -62,12 +63,15 @@ export default function AdminLayout() {
 
   const [onboardingState, setOnboardingState] = useState<string>("ACTIVE")
   const [checkingOnboarding, setCheckingOnboarding] = useState(true)
+  // The tenant id can arrive just after the user; the onboarding check needs it.
+  const tenantId = useTenantStore((s) => s.currentTenantId)
 
   useEffect(() => {
     if (!user || user.accountType === "controlhub_admin") {
       setCheckingOnboarding(false)
       return
     }
+    if (!tenantId) return // run again once the tenant is known
 
     const checkOnboardingStatus = async () => {
       try {
@@ -83,7 +87,7 @@ export default function AdminLayout() {
     }
 
     checkOnboardingStatus()
-  }, [user])
+  }, [user, tenantId])
 
   const analyzeDocument = (doc: Document) => {
     setPendingAnalysisDoc(doc)

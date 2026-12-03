@@ -45,11 +45,6 @@ const ROLE_OPTIONS: { value: RoleSlug; label: string }[] = [
     { value: 'user', label: 'User' },
 ];
 
-const STATUS_OPTIONS = [
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' },
-];
-
 export function UserCreateDialog({ isOpen, onClose, onSubmit }: UserCreateDialogProps) {
     const [step, setStep] = useState(1);
     const [firstName, setFirstName] = useState('');
