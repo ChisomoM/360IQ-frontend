@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useAuth } from '@/lib/context/useAuth';
+import { post, retrieve } from '@/lib/api/crud';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,8 +42,6 @@ interface DocumentDetails {
 type UIStep = 'search' | 'results' | 'details' | 'calendar' | 'success' | 'error';
 
 export function DocumentChat() {
-  const { tokens } = useAuth();
-  const token = tokens?.token || '';
   // State
   const [step, setStep] = useState<UIStep>('search');
   const [query, setQuery] = useState('');
@@ -76,21 +74,8 @@ export function DocumentChat() {
     setError(null);
 
     try {
-      const response = await fetch('/api/v1/chat/search', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({ query, limit: 5 }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Search failed');
-      }
-
-      const data = await response.json();
-      setSearchResults(data.data?.results || []);
+      const data = await post('DOCUMENT_SEARCH', { query, limit: 5 });
+      setSearchResults(data?.results || []);
       setStep('results');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed');
@@ -107,21 +92,8 @@ export function DocumentChat() {
     setError(null);
 
     try {
-      const response = await fetch('/api/v1/chat/details', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({ document_id: doc.id }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to load document details');
-      }
-
-      const data = await response.json();
-      setDocDetails(data.data);
+      const data = await post('CHAT_DOCUMENT_DETAILS', { document_id: doc.id });
+      setDocDetails(data);
       setStep('details');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load document');
@@ -140,40 +112,28 @@ export function DocumentChat() {
 
     try {
       // Check if calendar is connected (simplified check)
-      const statusResponse = await fetch('/api/v1/chat/calendar-status', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
+      let statusOk = true;
+      try {
+        await retrieve('CHAT_CALENDAR_STATUS');
+      } catch {
+        statusOk = false;
+      }
 
-      if (!statusResponse.ok || !calendarConnected) {
+      if (!statusOk || !calendarConnected) {
         setError('Connect your Google Calendar first.');
         setStep('error');
         toast.error('Google Calendar not connected');
         return;
       }
 
-      const response = await fetch('/api/v1/chat/add-to-calendar', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          document_id: selectedDoc.id,
-          suggested_date: new Date(suggestedDate).toISOString(),
-          suggested_time: suggestedTime,
-          add_meet: true,
-          attendees_from_doc: docDetails?.entities?.people || [],
-        }),
+      const data = await post('CHAT_ADD_TO_CALENDAR', {
+        document_id: selectedDoc.id,
+        suggested_date: new Date(suggestedDate).toISOString(),
+        suggested_time: suggestedTime,
+        add_meet: true,
+        attendees_from_doc: docDetails?.entities?.people || [],
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to add to calendar');
-      }
-
-      const data = await response.json();
-      setSuccessMessage(data.data?.message || 'Event added to calendar');
+      setSuccessMessage(data?.message || 'Event added to calendar');
       setStep('success');
       toast.success('Added to calendar');
     } catch (err) {

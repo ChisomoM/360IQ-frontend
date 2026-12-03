@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from '@/lib/context/useAuth';
+import { post, retrieve } from '@/lib/api/crud';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,8 +28,6 @@ interface AddToCalendarProps {
 }
 
 export function AddToCalendarButton({ document, onSuccess }: AddToCalendarProps) {
-  const { tokens } = useAuth();
-  const token = tokens?.token || '';
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [calendarConnected, setCalendarConnected] = useState(false);
@@ -47,14 +45,8 @@ export function AddToCalendarButton({ document, onSuccess }: AddToCalendarProps)
     setCheckingStatus(true);
 
     try {
-      const response = await fetch('/api/v1/chat/calendar-status', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json();
-      setCalendarConnected(data.data?.connected || false);
+      const status = await retrieve('CHAT_CALENDAR_STATUS');
+      setCalendarConnected(status?.connected || false);
     } catch (err) {
       console.error('Failed to check calendar status:', err);
       setCalendarConnected(false);
@@ -67,19 +59,10 @@ export function AddToCalendarButton({ document, onSuccess }: AddToCalendarProps)
   const handleConnectGoogle = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch('/api/v1/auth/google-calendar/login', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to get OAuth URL');
-      }
-
-      const data = await response.json();
-      // The backend returns { auth_url: "...", state: "..." }
-      const authUrl = data.auth_url || data.data?.auth_url;
+      // The backend returns { auth_url: "...", state: "..." }, possibly
+      // wrapped in { data }; fetchData unwraps either shape.
+      const data = await retrieve('GOOGLE_CALENDAR_LOGIN');
+      const authUrl = data?.auth_url;
       if (authUrl) {
         window.location.href = authUrl;
       } else {
@@ -103,24 +86,11 @@ export function AddToCalendarButton({ document, onSuccess }: AddToCalendarProps)
     setError(null);
 
     try {
-      const response = await fetch('/api/v1/chat/add-to-calendar', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          document_id: document.id,
-          event_date: eventDate,
-        }),
+      // fetchData throws with the backend's message when the request fails
+      await post('CHAT_ADD_TO_CALENDAR', {
+        document_id: document.id,
+        event_date: eventDate,
       });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(
-          errorData.message || 'Failed to add event to calendar'
-        );
-      }
 
       setSuccess(true);
       toast.success('Event added to Google Calendar');
