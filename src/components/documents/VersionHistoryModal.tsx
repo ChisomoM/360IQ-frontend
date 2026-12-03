@@ -21,7 +21,8 @@ interface VersionHistoryModalProps {
   versions: DocumentVersion[]
   currentVersion?: DocumentVersion
   onDownload: (versionId: string) => Promise<void>
-  onRestore: (versionId: string) => Promise<void>
+  /** Omit when the page cannot restore versions; the Restore button is then hidden. */
+  onRestore?: (versionId: string) => Promise<void>
   isLoading?: boolean
 }
 
@@ -96,7 +97,7 @@ export function VersionHistoryModal({
                         <Download />
                         <span className="hidden sm:inline">Download</span>
                       </Button>
-                      {!isCurrent && (
+                      {!isCurrent && onRestore && (
                         <Button
                           variant="ghost"
                           size="sm"
