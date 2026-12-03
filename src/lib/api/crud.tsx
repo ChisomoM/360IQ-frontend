@@ -95,7 +95,7 @@ const refreshAccessToken = async () => {
 
 // Modify fetchData to handle token refresh
 export const fetchData = async (
-  key: string,
+  key: Endpoints,
   method: string,
   params: Record<string, string> = {},
   body: unknown = null,
@@ -273,17 +273,6 @@ export const update = (
 export const remove = (key: Endpoints, params: Record<string, string> = {}) =>
   fetchData(key, "DELETE", params);
 
-export const toggleProductAvailability = (
-  productId: string,
-  isAvailable: boolean,
-  deactivatedByAuthority: boolean
-) => {
-  return update(
-    "TOGGLE_PRODUCT_AVAILABILITY",
-    { isAvailable, deactivatedByAuthority },
-    { id: productId }
-  );
-};
 
 export const file = async (
   key: Endpoints,

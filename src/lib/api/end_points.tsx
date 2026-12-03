@@ -1,4 +1,4 @@
-export const API: Record<string, string> = {
+export const API = {
   // ADMIN END-POINT
   ADMIN_LOGIN: "auth/login",
   // MERCHANT END-POINTS
@@ -30,6 +30,7 @@ export const API: Record<string, string> = {
   USER_PERMISSIONS: "admin/users/:userId/overrides",
   USER_PERMISSIONS_RESOLVED: "admin/users/:userId/permissions/resolved",
   USER_ROLE: "users/:id/role",
+  USER_SET_ACTIVE: "users/:id/toggle-active",
 
   // DMS — Departments
   DEPARTMENTS: "departments",
@@ -118,6 +119,7 @@ export const API: Record<string, string> = {
 
   // Dashboard
   DASHBOARD_CARDS: "dashboard/cards",
+  DASHBOARD_CARDS_GROUPED: "dashboard/cards/grouped",
   DASHBOARD_ESCALATIONS: "dashboard/escalations",
   DASHBOARD_CARD_CONFIG: "dashboard/config",
   DASHBOARD_UPDATE_CONFIG: "dashboard/cards/config",
@@ -246,10 +248,10 @@ export const API: Record<string, string> = {
   RESEARCH_REPORT: "research/reports/:id",
   RESEARCH_REPORT_CANCEL: "research/reports/:id/cancel",
   RESEARCH_SETTINGS: "research/settings",
-};
+} as const satisfies Record<string, string>;
 
 export const getRoute = (val: string): string => {
-  const uri: string | undefined | null = API[val];
+  const uri: string | undefined = (API as Record<string, string>)[val];
   if (uri === null || uri === undefined) {
     throw new Error("key doesn't exist");
   }
@@ -257,6 +259,15 @@ export const getRoute = (val: string): string => {
 };
 
 export const pipe = (pattern: string, map: Record<string, string | number>) => {
+  // A value with no :placeholder in the route is silently dropped, so the call
+  // goes to the wrong URL (for example PATCH /documents instead of /documents/:id).
+  if (import.meta.env.DEV) {
+    const used = new Set(Array.from(pattern.matchAll(/:([^/]+)/g), (m) => m[1]));
+    const unused = Object.keys(map).filter((k) => !used.has(k));
+    if (unused.length > 0) {
+      console.warn(`API route "${pattern}" has no placeholder for ${unused.join(", ")}; use the route that takes it`);
+    }
+  }
   return pattern.replace(/:([^/]+)/g, (_, key: string): string => {
     if (key in map) {
       return String(map[key]);

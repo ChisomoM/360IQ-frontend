@@ -236,7 +236,7 @@ export const createCardDefinition = async (
   }
 
   return fetchData(
-    'DASHBOARD_CREATE_CARD',
+    'DASHBOARD_CARD_DEFINITIONS',
     'POST',
     {},
     request,
